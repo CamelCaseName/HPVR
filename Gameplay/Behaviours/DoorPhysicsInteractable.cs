@@ -9,7 +9,7 @@ namespace HPVR.Gameplay.Behaviours
     [RegisterTypeInIl2Cpp]
     internal class DoorPhysicsInteractable : MonoBehaviour
     {
-        //todo someday
+        //todo (later) someday
 
         private string generalText = string.Empty;
         private string hoveringText = string.Empty;

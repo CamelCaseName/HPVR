@@ -1,7 +1,10 @@
-﻿using Il2CppEekCharacterEngine.Interaction;
+﻿using Il2CppEekCharacterEngine;
+using Il2CppEekCharacterEngine.Components;
+using Il2CppEekCharacterEngine.Interaction;
 using Il2CppInterop.Runtime.Injection;
 using MelonLoader;
 using UnityEngine;
+using Valve.VR;
 using Valve.VR.InteractionSystem;
 
 namespace HPVR.Gameplay.Behaviours
@@ -68,7 +71,20 @@ namespace HPVR.Gameplay.Behaviours
                     //set item to currently holding
                     if (item is not null && IKInteraction.Singleton is not null)
                     {
+                        //dont work? item name is here, but we dont get a trigger from anyone
+
+                        MelonLogger.Msg("currently holding " + item.DisplayName);
                         IKInteraction.Singleton.CurrentlyHolding = item;
+                        if(hand.handType == SteamVRInputSources.LeftHand)
+                        {
+                            item.leftHandAttached = true;
+                            item.isHeldNow = true;
+                        }
+                        else
+                        {
+                            item.rightHandAttached = true;
+                            item.isHeldNow = true;
+                        }
                     }
                     if (rigidbody is not null)
                     {
@@ -111,6 +127,23 @@ namespace HPVR.Gameplay.Behaviours
             angularSpeed = gameObject.transform.rotation.eulerAngles - oldRot;
             oldPos = gameObject.transform.position;
             oldRot = gameObject.transform.rotation.eulerAngles;
+
+            //works
+            if (item is not null && SteamVRActions.hpvr_InteractUI.GetStateDown(hand.handType))
+            {
+                hand.DetachObject(gameObject);
+                hand.HoverUnlock(interactable);
+                //PlayerCharacter.Player.Inventory.Add(item.gameObject);
+                item.Take(true);
+                if (item is not null && IKInteraction.Singleton is not null)
+                {
+                    IKInteraction.Singleton.CurrentlyHolding = null!;
+                    item.leftHandAttached = false;
+                    item.rightHandAttached = false;
+                    item.isHeldNow = false;
+                }
+                return;
+            }
 
             TryEndGrab(hand);
         }

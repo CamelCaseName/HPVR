@@ -250,8 +250,11 @@ namespace HPVR.UI
 
         private void NoLasers()
         {
-            LaserBeam?.gameObject?.SetActive(false);
-            hitPoint?.gameObject?.SetActive(false);
+            if (hand.skeleton is not null)
+            {
+                LaserBeam?.gameObject?.SetActive(false);
+                hitPoint?.gameObject?.SetActive(false);
+            }
         }
 
         private void NoHit()

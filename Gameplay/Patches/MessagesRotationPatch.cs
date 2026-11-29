@@ -1,13 +1,11 @@
 ﻿using HarmonyLib;
-using HPVR.UI;
 using Il2CppHouseParty.Interface;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HPVR.Gameplay.Patches
 {
-#if !VR_DISABLED
-    //[HarmonyPatch(typeof(MessageHandler), nameof(MessageHandler.OnDisplayMessage))]
-#endif
+    [HarmonyPatch(typeof(MessageHandler), nameof(MessageHandler.OnDisplayMessage))]
     internal class MessageRotationPatch
     {
         [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "Called via reflection")]
@@ -19,9 +17,10 @@ namespace HPVR.Gameplay.Patches
                 foreach (var item in MessageHandler.Singleton._displays)
                 {
                     item.RectTransform.localEulerAngles = Vector3.zero;
-                    item.RectTransform.localPosition = new Vector3(item.RectTransform.localPosition.x, item.RectTransform.localPosition.y);
+                    item.RectTransform.localPosition = new Vector3(item.RectTransform.localPosition.x - 260, item.RectTransform.localPosition.y);
+                    item.RectTransform.transform.GetComponentInChildren<Image>().enabled = false;
                 }
-                MessageHandler.Singleton.Canvas.GetComponent<WorldSpaceOverlayUI>().Start();
+                //MessageHandler.Singleton.Canvas.GetComponent<WorldSpaceOverlayUI>().Start();
             }
         }
     }

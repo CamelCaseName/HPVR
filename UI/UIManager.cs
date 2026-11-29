@@ -1,4 +1,5 @@
-﻿using Il2CppInterop.Runtime;
+﻿using HPVR.utils;
+using Il2CppInterop.Runtime;
 using Il2CppSimpleColorPicker.Scripts;
 using Il2CppTMPro;
 using MelonLoader;
@@ -12,7 +13,10 @@ namespace HPVR.UI
 {
     internal static class UIManager
     {
-        private static readonly HashSet<Transform> canvasses = new();
+        private static readonly HashSet<Canvas> canvasses = new();
+        private static readonly Dictionary<Canvas, bool> SetUpCanvas = new();
+        private static readonly Dictionary<Canvas, int> SetUpCanvasFrameCount = new();
+        private static readonly Dictionary<Canvas, int> OldCanvasSortOrder = new();
         internal static readonly HashSet<MonoBehaviour> UIElements = new();
         public static bool UpdateUIPos = true;
         public static List<string> CanvasToIgnore = new();
@@ -65,7 +69,7 @@ namespace HPVR.UI
             {
                 foreach (var canvas in canvasses)
                 {
-                    canvas.position = new(1, 1.4f, -8.3f);
+                    canvas.transform.position = new(1, 1.4f, -8.3f - (OldCanvasSortOrder[canvas] * 0.0001f));
                 }
             }
             else
@@ -74,32 +78,64 @@ namespace HPVR.UI
                 {
                     try
                     {
-                        if (canvas is null || canvas?.gameObject is null)
+                        if (canvas is null || canvas?.gameObject is null || !(canvas.gameObject?.active ?? false))
                         {
-                            continue;
-                        }
-                        if (!(canvas.gameObject?.active ?? false))
-                        {
-                            continue;
-                        }
-
-                        if (CanvasToIgnore.Contains(canvas.name))
-                        {
+                            SetUpCanvas[canvas!] = false;
+                            SetUpCanvasFrameCount[canvas!] = 0;
                             continue;
                         }
 
-                        canvas.position = SteamVRCamera.instance.transform.position + (SteamVRCamera.instance.transform.rotation * Vector3.forward * 1.6f);
-                        canvas.rotation = SteamVRCamera.instance.transform.rotation;
-                        //todo maybe rotate the items here if not done for that canvas already
-                        /*
-                         
-            var childs = container.GetComponentsInChildren<RectTransform>();
-            foreach (var child in childs)
-            {
-                //MelonLogger.Msg($"{child.name} + {child.transform.position.x} + {child.transform.position.x}");
-                child.transform.localEulerAngles = Vector3.zero;
-            }
-                         */
+                        if (!canvas.enabled || CanvasToIgnore.Contains(canvas.name))
+                        {
+                            SetUpCanvas[canvas] = false;
+                            SetUpCanvasFrameCount[canvas] = 0;
+                            continue;
+                        }
+                        //MelonLogger.Msg("canvas " + canvas.name + " sort order: " + OldCanvasSortOrder[canvas]);
+                        //move back or forth depending on canvas sort order. max is about 32k
+                        canvas.transform.position = SteamVRCamera.instance.transform.position + (SteamVRCamera.instance.transform.rotation * Vector3.forward * (1.6f + (OldCanvasSortOrder[canvas] / 350000)));
+                        canvas.transform.rotation = SteamVRCamera.instance.transform.rotation;
+
+                        if (!SetUpCanvas[canvas])
+                        {
+                            if (SetUpCanvasFrameCount[canvas] < 2)
+                            {
+                                SetUpCanvasFrameCount[canvas]++;
+                            }
+                            else
+                            {
+                                SetUpCanvas[canvas] = true;
+                                //canvas has been active for more than x frames so we can set up all childs
+                                var childs = canvas.transform.GetComponentsInChildren<RectTransform>();
+                                foreach (var child in childs)
+                                {
+                                    child.transform.localEulerAngles = Vector3.zero;
+                                }
+                                if (canvas.transform.parent.name == "QuestPopup")
+                                {
+                                    canvas.transform.GetChild(0).localPosition = new Vector3(400 + 770, 300, 0);
+                                    canvas.transform.GetChild(0).localScale = new(2, 2, 2);
+                                    canvas.transform.GetChild(0).localEulerAngles = new(-20, 0, 0);
+                                    canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
+                                }
+                                else if (canvas.transform.parent.name == "OpportunityWindow")
+                                {
+                                    foreach (var desc in canvas.transform.GetComponentsInChildren<RectTransform>())
+                                    {
+                                        if (desc.name == "Opportunity description")
+                                        {
+                                            desc.sizeDelta = new(390, 100);
+                                            desc.transform.localScale = new(0.7f, 0.7f, 0.7f);
+                                            desc.transform.localPosition = new(130, 20, 0);
+                                            desc.transform.parent.localScale = new(1.7f, 1.7f, 1.7f);
+                                            desc.transform.parent.localPosition = new(0, -80, 0);
+                                            desc.transform.parent.GetChild(0).localPosition = new(0, 67, 0);
+                                            desc.transform.parent.parent.localPosition = new(-180, -55, 0);
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     catch (Exception e)
                     {
@@ -115,6 +151,8 @@ namespace HPVR.UI
         {
             canvasses.Clear();
             UIElements.Clear();
+            SetUpCanvas.Clear();
+            SetUpCanvasFrameCount.Clear();
             //only move ui which is notr already world space
             //set scale to 0.001 for all axis
             //set about 1.7 units in front of the vr cam
@@ -127,12 +165,12 @@ namespace HPVR.UI
                     continue;
                 }
 
-                if (canvasses.Contains(canvas.transform))
+                if (canvasses.Contains(canvas))
                 {
                     continue;
                 }
 
-                MelonLogger.Msg(canvas.name + " original Position and scale" + canvas.transform.position.ToString() + " - " + canvas.transform.localScale.ToString());
+                //MelonLogger.Msg(canvas.name + " original Position and scale" + canvas.transform.position.ToString() + " - " + canvas.transform.localScale.ToString());
 
                 if (canvas.transform.localScale == Vector3.zero)
                 {
@@ -160,9 +198,14 @@ namespace HPVR.UI
                 }
 
                 canvas.renderMode = RenderMode.WorldSpace;
+                //MelonLogger.Msg("canvas " + canvas.name + " sort order " + canvas.sortingOrder);
+                OldCanvasSortOrder.Add(canvas, canvas.sortingOrder);
+                canvas.sortingOrder = 0;
                 if (!CanvasToIgnore.Contains(canvas.name))
                 {
-                    canvasses.Add(canvas.transform);
+                    canvasses.Add(canvas);
+                    SetUpCanvas[canvas] = false;
+                    SetUpCanvasFrameCount[canvas] = 0;
                 }
             }
             UpdateUIPositions();
@@ -177,6 +220,39 @@ namespace HPVR.UI
             SetUpUIObjectsOfType<Dropdown.DropdownItem>();
             SetUpUIObjectsOfType<TMP_Dropdown.DropdownItem>();
             SetUpUIObjectsOfType<PaletteGradient>();
+        }
+
+        private static void SetUpUIObjectsOfType<T>() where T : MonoBehaviour
+        {
+            foreach (var obj in Object.FindObjectsOfTypeAll(Il2CppType.Of<T>()))
+            {
+                var uiComponent = obj.TryCast<T>();
+                if (uiComponent?.gameObject?.hideFlags != HideFlags.None)
+                { continue; }
+
+                if (UIElements.Contains(uiComponent))
+                { continue; }
+
+                UIElements.Add(uiComponent);
+
+                var inter = uiComponent.gameObject.AddComponent<Interactable>();
+                inter.highlightOnHover = false;
+                inter.handFollowTransform = false;
+                inter.snapAttachEaseInTime = 0.15f;
+                inter.useHandObjectAttachmentPoint = false;
+
+                var ui = uiComponent.gameObject.AddComponent<UIElement>();
+                if (HPVR.Instance?.inMainMenu ?? false)
+                {
+                    //var ui = ;
+                    //ui.SetDebugMesh("Floor");
+                }
+                else if (HPVR.Instance?.inGameMain ?? false)
+                {
+                    //var ui = uiComponent.gameObject.AddComponent<UIElement>();
+                    ui.SetDebugMesh("Floor02");
+                }
+            }
         }
 
         //void SimpleColorPicker.Scripts.PaletteGradient$$OnPointerDown
@@ -467,37 +543,5 @@ namespace HPVR.UI
         //if the position is right it should be fine, seems we send the wrong coordinates
         //we already have to translate the hit coords into the local points for the object beforehand
 
-        private static void SetUpUIObjectsOfType<T>() where T : MonoBehaviour
-        {
-            foreach (var obj in Object.FindObjectsOfTypeAll(Il2CppType.Of<T>()))
-            {
-                var uiComponent = obj.TryCast<T>();
-                if (uiComponent?.gameObject?.hideFlags != HideFlags.None)
-                { continue; }
-
-                if (UIElements.Contains(uiComponent))
-                { continue; }
-
-                UIElements.Add(uiComponent);
-
-                var inter = uiComponent.gameObject.AddComponent<Interactable>();
-                inter.highlightOnHover = false;
-                inter.handFollowTransform = false;
-                inter.snapAttachEaseInTime = 0.15f;
-                inter.useHandObjectAttachmentPoint = false;
-
-                uiComponent.gameObject.AddComponent<UIElement>();
-                if (HPVR.Instance?.inMainMenu ?? false)
-                {
-                    //var ui = ;
-                    //ui.SetDebugMesh("Floor");
-                }
-                else if (HPVR.Instance?.inGameMain ?? false)
-                {
-                    //var ui = uiComponent.gameObject.AddComponent<UIElement>();
-                    //ui.SetDebugMesh("");
-                }
-            }
-        }
     }
 }

@@ -101,7 +101,12 @@ namespace HPVR.Gameplay.Behaviours
                 RadialMenu.Singleton.Toggle();
             }
             RadialMenu.Singleton.Toggle();
+            SetRadialPos(point);
+            return;
+        }
 
+        internal static void SetRadialPos(Vector3 point)
+        {
             //only done once
             radialCanvas ??= GameObject.Find("RadialMenuCanvas").GetComponent<Canvas>();
 
@@ -118,13 +123,10 @@ namespace HPVR.Gameplay.Behaviours
             }
             else
             {
-                radialCanvas.transform.position = camera.position + camera.rotation * Vector3.forward * 1.45f;
+                radialCanvas.transform.position = camera.position + camera.rotation * Vector3.forward * 1.4f;
             }
             //invert distance else it shows flipped
             radialCanvas.transform.rotation = camera.rotation;
-            RadialMenu.Singleton.transform.FindDeepChild("Target")?.gameObject?.SetActive(false);
-            RadialMenu.Singleton.transform.FindDeepChild("Line")?.gameObject?.SetActive(false);
-            return;
         }
     }
 }

@@ -6,8 +6,10 @@ using HPVR.utils;
 using Il2Cpp;
 using Il2CppEekCharacterEngine;
 using Il2CppEekCharacterEngine.Interaction;
+using Il2CppEekEvents.Helper;
 using Il2CppEekUI;
 using Il2CppInterop.Runtime;
+using Il2CppRootMotion;
 using Il2CppRootMotion.FinalIK;
 using MelonLoader;
 using SteamVR_Melon.Standalone;
@@ -63,6 +65,8 @@ namespace HPVR.VR
         private static float angle = 0;
         private static HandCollider? handColliderLeft;
         private static HandCollider? handColliderRight;
+
+        public static SteamVRFade? fade;
 
         public static bool Initialized { get; private set; }
 
@@ -158,14 +162,7 @@ namespace HPVR.VR
 
         public static void Update()
         {
-            if (rotatedFrameCounter > 0)
-            {
-                rotatedFrameCounter--;
-            }
-            HandleControllerMovement();
-            UpdateHMDPositions();
-
-            if (Time.timeScale < 0.01f)
+            if (GameManager.Singleton?.IsPaused ?? false)
             {
                 HideChar();
             }
@@ -173,6 +170,13 @@ namespace HPVR.VR
             {
                 ShowChar();
             }
+
+            if (rotatedFrameCounter > 0)
+            {
+                rotatedFrameCounter--;
+            }
+            HandleControllerMovement();
+            UpdateHMDPositions();
         }
 
         private static void FinalizeSteamVRSetup()
@@ -254,8 +258,9 @@ namespace HPVR.VR
             headCollider.isTrigger = false;
             headCollider.providesContacts = false;
             headCollider.excludeLayers = LayerMask.GetMask("Character", "Ragdolls", "InteractiveItemsHighlighted", "InteractiveItems");
-            Camera.main.gameObject.AddComponent<CameraFader>();
-            Camera.main.gameObject.AddComponent<SteamVRFade>();
+            //todo (later) use this?
+            //Camera.main.gameObject.AddComponent<CameraFader>();
+            fade = Camera.main.gameObject.AddComponent<SteamVRFade>();
 
             var eekCam = Object.FindObjectOfType<EekCamera>();
             if (eekCam is not null)
@@ -868,18 +873,18 @@ namespace HPVR.VR
                     return;
                 }
                 GameMenu.Singleton.Toggle();
-                if (PlayerCharacter.Player._bodySkinnedMeshRenderer is null)
-                {
-                    return;
-                }
-                if (GameMenu.Singleton.IsShowing)
-                {
-                    HideChar();
-                }
-                else
-                {
-                    ShowChar();
-                }
+                //if (PlayerCharacter.Player._bodySkinnedMeshRenderer is null)
+                //{
+                //    return;
+                //}
+                //if (GameMenu.Singleton.IsShowing)
+                //{
+                //    HideChar();
+                //}
+                //else
+                //{
+                //    ShowChar();
+                //}
             };
 
             SteamVRActions.hpvr_Inventory.onStateDown += (fromAction, fromSource) =>
@@ -955,6 +960,10 @@ namespace HPVR.VR
                 {
                     return;
                 }
+                if(UIRadialMenu.Singleton is null)
+                {
+                    return;
+                }
                 if (OpportunityWindowManager.Singleton?.IsShowing ?? false)
                 {
                     OpportunityWindowManager.Singleton?.Toggle();
@@ -964,7 +973,22 @@ namespace HPVR.VR
                     InventoryUI.Singleton?.Toggle();
                 }
                 rotatedFrameCounter = 3;
-                UIRadialMenu.Singleton?.Toggle();
+                UIRadialMenu.Singleton.Toggle();
+                if (UIRadialMenu.Singleton.IsShowing)
+                {
+                    var radialCanvas = UIRadialMenu.Singleton.Canvas;
+
+                    if (radialCanvas is null)
+                    {
+                        MelonLogger.Msg("didnt find radialcanvas");
+                        return;
+                    }
+
+                    Transform camera = SteamVRCamera.instance.transform;
+                    radialCanvas.transform.position = camera.position + camera.rotation * Vector3.forward * 1.5f;
+
+                    radialCanvas.transform.rotation = camera.rotation;
+                }
             };
 
             SteamVRActions.hpvr_Combat.onStateDown += (fromAction, fromSource) =>
@@ -1011,11 +1035,11 @@ namespace HPVR.VR
             MelonLogger.Msg("Activated SteamVR actions");
         }
 
-        private static void ShowChar()
+        public static void ShowChar()
         {
             if (HPVR.Instance?.inGameMain ?? false)
             {
-                PlayerCharacter.Player?.transform?.GetChild(0)?.gameObject?.SetActive(true);
+                PlayerCharacter.Player?.gameObject?.SetActive(true);
                 Player.instance.leftHand?.Hide();
                 Player.instance.rightHand?.Hide();
                 Laser.LeftLaser?.SetLaserStartPosition(new(), new(60, 0, 0));
@@ -1023,11 +1047,11 @@ namespace HPVR.VR
             }
         }
 
-        private static void HideChar()
+        public static void HideChar()
         {
             if (HPVR.Instance?.inGameMain ?? false)
             {
-                PlayerCharacter.Player?.transform?.GetChild(0)?.gameObject?.SetActive(false);
+                PlayerCharacter.Player?.gameObject?.SetActive(false);
                 Player.instance.leftHand?.Show();
                 Laser.LeftLaser?.ResetLaserStartPosition();
                 Player.instance.rightHand?.Show();

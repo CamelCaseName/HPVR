@@ -1,12 +1,11 @@
-﻿using FidelityFX.FSR3;
-using HPVR.FSR3;
-using HPVR.Gameplay.Behaviours;
+﻿using HPVR.Gameplay.Behaviours;
 using HPVR.UI;
 using HPVR.utils;
 using HPVR.VR;
 using Il2Cpp;
 using Il2CppCinemachine;
 using Il2CppEekCharacterEngine;
+using Il2CppEekCharacterEngine.Canvas;
 using Il2CppEekCharacterEngine.Events;
 using Il2CppEekCharacterEngine.Interaction;
 using Il2CppEekEvents;
@@ -45,7 +44,7 @@ namespace HPVR
         private bool DialogueVisible = false;
         private Canvas? interactionCanvas;
         private CharacterBase? DialogueSpeaker = null;
-#if !VR_DISABLED
+
         private bool updatedCameraCull = false;
         private bool createdPlayerHandTargets;
         private Transform? LeftHandOpen;
@@ -53,21 +52,14 @@ namespace HPVR
         private Transform? LeftHandRootBone;
         private Transform? RightHandRootBone;
         public VRIK? vrik;
-        public Vector3 leftHandFingerRotation = new(0, -1, 60);
-        public Vector3 rightHandFingerRotation = new(0, 1, -60);
-        public Vector3 leftHandThumbRotation = new(-1, 10, 20);
-        public Vector3 rightHandThumbRotation = new(1, 10, -20);
-#endif
-        private Fsr3UpscalerImageEffect? fsrScaler;
-        private Fsr3UpscalerImageEffectHelper? fsrScalerHelper;
+        public Vector3 leftHandFingerRotation = new(0, 5, 60);
+        public Vector3 rightHandFingerRotation = new(0, -5, -60);
+        public Vector3 leftHandThumbRotation = new(-1, -20, 5);
+        public Vector3 rightHandThumbRotation = new(-1, 20, 5);
         private bool GameMainLateStarted = false;
-        private bool setupVolumes;
-        private MelonPreferences_Entry<Fsr3Upscaler.QualityMode>? quality;
         private bool setUpLateStartHook = false;
-        private static readonly bool FSR_Enabled = false;
-        private bool secondSetup = false;
 
-        //turn into option
+        //todo (later) turn into option
         private readonly int AA = 2; // 0 = none, 1 = fxaa, 2 = smaa
 
         static HPVR()
@@ -94,16 +86,20 @@ namespace HPVR
         public static HPVR? Instance { get; private set; }
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
-        ////////todo fix quest popup menu (find who populates that and then fix rotation/scale/z index there)
-        ////////todo fix opportunity menu
-        ////////todo fix memory menu
-        ////////todo add option to menu to recalibrate player height as an entry in the menu
-        ////////todo set player holding/taking item accordingly to what the player is actually grabbing
-        //todo turn off cutscene movement in game main, but keep the teleporting and rotation setting in x and z
-        //todo use headset movement in POV sex
+        ////////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
+        ////////fix player taking actually trigger the take reactions (need some more testing when sth counts as held)
+        ////////fix new quest info creation canvas position being wrong
+        ////////todo make inventory placed in world and not bound to player head so you can grab items from it. place in reach of hands, and if used on pointer teleport to hand
+        //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
+        //todo turn off cutscene movement in game main, but keep the teleporting and rotation setting in x and z (cinemachien shots on a timeline track, default setup)
         //todo use fists to hit people, depending on speed and if fully made a fist
+        //todo use headset movement in POV sex
         //todo use hand movement to masturbate
-        //todo (later) screenfade can maybe just stay as an override?
+        //todo add real headset fade while setting up scenes. so acitvate when changing scene, deactivate when all out stuff is complete
+        //todo add support for the tablet
+        //todo (later) only move fingers until they touch the object when holding stuff so we have automatic grip poses
+        //todo (later) only actually grip item when two fingers reach it, see above
+        //todo (later) move UI to hands instead of tied to head
         //todo (later) add teleportation, maybe steamvrs teleportation component (involved)
         //todo (later) add compatibility for headset + xbox controller
 
@@ -134,9 +130,6 @@ namespace HPVR
             Il2CppHelper.CreateAndSaveToPath(folderPath, "fsrshaders.fsrshaders", "", "fsrshaders");
             Il2CppHelper.CreateAndSaveToPath(folderPath, "fsrshaders.fsrshaders", ".manifest", "fsrshaders");
 
-            var category = MelonPreferences.CreateCategory("FSR3");
-            quality = category.CreateEntry("qualityMode", Fsr3Upscaler.QualityMode.Balanced, description: "Set Quality mode here: possible values: " + string.Join(", ", Enum.GetNames<Fsr3Upscaler.QualityMode>()));
-
             UnityHooks.EarlyUpdate += EarlyUpdate;
         }
 
@@ -149,20 +142,15 @@ namespace HPVR
             inDisclaimer = sceneName == "Disclaimer";
             GameMainLateStarted = false;
 
-            if (FSR_Enabled)
-            {
-                DestroyFSR();
-            }
-
-#if !VR_DISABLED
             VRSystem.Gravity = inMainMenu || inGameMain;
             VRSystem.SetUpSteamVRUnity();
+
+            SteamVRFade.Start(Color.black, 0);
+
             UIManager.Initialize();
 
             updatedCameraCull = false;
-#else
-            MelonLogger.Msg("VR SYSTEM DISABLED IN THIS BUILD");
-#endif
+
             //MelonLogger.Msg("Available Layers:");
             //MelonLogger.Msg(LayerMask.LayerToName(0));
             //for (int i = 0; i < 32; i++)
@@ -183,7 +171,7 @@ namespace HPVR
                     PlayerCharacter.add_OnPlayerLateStart(new Action(() => GameMainLateStart()));
                     setUpLateStartHook = true;
                 }
-#if !VR_DISABLED
+
                 SetUpPostProcessing();
                 playerChar = PlayerCharacter.Player.transform;
 
@@ -201,12 +189,11 @@ namespace HPVR
 
                 Laser.LeftLaser.SetLaserStartPosition(new(), new(60, 0, 0));
                 Laser.RightLaser.SetLaserStartPosition(new(), new(60, 0, 0));
-#endif
             }
             else if (inMainMenu)
             {
+                UIManager.UpdateUIPos = false;
                 SetUpGraphicsSettings();
-#if !VR_DISABLED
 
                 Player.instance.leftHand.useHoverSphere = false;
                 Player.instance.leftHand.useControllerHoverComponent = false;
@@ -225,12 +212,8 @@ namespace HPVR
                 MainMenuCharacterCustomization.Singleton._cameraSpeedMultiplier = 0;
 
                 CreateMainMenuBoundary();
-
-                UIManager.UpdateUIPos = false;
-#endif
             }
 
-#if !VR_DISABLED
             else if (Player.instance is not null)
             {
                 if (Player.instance.leftHand is not null)
@@ -267,10 +250,12 @@ namespace HPVR
                     obj.Cast<Canvas>().gameObject.AddComponent<WorldSpaceOverlayUI>();
                 }
             }
+            if (!inGameMain)
+            {
+                UIManager.OnSceneChange();
+            }
 
-            UIManager.OnSceneChange();
             Hand.UpdateScene();
-
 
             if (!inGameMain && Player.instance is not null)
             {
@@ -284,15 +269,14 @@ namespace HPVR
                     Laser.RightLaser.LaserMask = Laser.DefaultLaserMask;
                     Laser.RightLaser.ResetLaserStartPosition();
                 }
+                SteamVRFade.Start(Color.clear, 0.2f);
             }
-#endif
             MelonLogger.Msg("[HPVR] scene preparation done for " + sceneName);
         }
 
         private void SetUpGraphicsSettings()
         {
             GraphicsController.Singleton.Toggle();
-#if !VR_DISABLED
             GraphicsController.Singleton.AntiAliasing.Set(1);
             GraphicsController.Singleton.AmbientOcclusionQuality.Set(0);
             GraphicsController.Singleton.Bloom.Set(false);
@@ -302,88 +286,12 @@ namespace HPVR
             GraphicsController.Singleton.ShadowQuality.Set(1);
             GraphicsController.Singleton.AntiAliasing.Set(AA);
             GraphicsController.Singleton.NVIDIADLSS.Set(0);
-#endif
-            fsrScaler = null;
-#if VR_DISABLED
-            if (HDDynamicResolutionPlatformCapabilities.DLSSDetected)
-            {
-                Melonlogger.Msg("enable dlss");
-                GraphicsController.Singleton.NVIDIADLSS.Set(2);
-            }
-            else if (FSR_Enabled)
-            {
-                //GraphicsController.Singleton.FSRResolutionScaling.Set(3);
-                MelonLogger.Msg("disabling bultin FSR");
-                GraphicsController.Singleton.FSRResolutionScaling.Set(0);
-                SetUpFSR3();
-            }
-#endif
 
             GraphicsController.Singleton.ApplySettings(true);
             GraphicsController.Singleton.transform.FindDeepChild("Apply").GetComponent<Button>().onClick.Invoke();
             if (GraphicsController.Singleton.IsShowing)
             {
                 GraphicsController.Singleton.Toggle();
-            }
-        }
-
-        private void SetUpFSR3()
-        {
-            //MelonLogger.Msg("Adding UNITYFSR3 Component");
-
-            fsrScaler = Camera.main.gameObject.AddComponent<Fsr3UpscalerImageEffect>();
-            fsrScaler.qualityMode = quality?.Value ?? Fsr3Upscaler.QualityMode.NativeAA;
-            fsrScalerHelper = Camera.main.gameObject.AddComponent<Fsr3UpscalerImageEffectHelper>();
-            fsrScaler.scene = SceneManager.GetActiveScene().name;
-
-#if !VR_DISABLED
-            SteamVRCamera.instance.ForceLast();
-#endif
-
-            //create a custom fullscreen pass on the custompass global volume
-            //this gives us access to the rendercontext before the frame is pushed so we can do postprocessing
-            if (!setupVolumes)
-            {
-                var customVolume = new GameObject("FSR_PrePostProcessVolume");
-                var pass = customVolume.AddComponent<CustomPassVolume>();
-                pass.injectionPoint = CustomPassInjectionPoint.AfterPostProcess;
-                pass.isGlobal = true;
-                pass.AddPassOfType<FsrPrePostProcess>();
-                Object.DontDestroyOnLoad(customVolume);
-
-                var customVolume2 = new GameObject("FSR_PreRefractionVolume");
-                var pass2 = customVolume.AddComponent<CustomPassVolume>();
-                pass2.injectionPoint = CustomPassInjectionPoint.BeforePreRefraction;
-                pass2.isGlobal = true;
-                pass2.AddPassOfType<FsrPreRefraction>();
-                Object.DontDestroyOnLoad(customVolume2);
-                setupVolumes = true;
-            }
-
-            UnityHooks.OnPreCull += fsrScalerHelper.OnPreCull;
-            FsrPreRefraction.OnExecute += fsrScaler.OnPreCull;
-            FsrPrePostProcess.OnExecute += fsrScaler.OnRenderImage;
-
-            fsrScaler._helper = fsrScalerHelper;
-
-            //MelonLogger.Msg("Added UNITYFSR3");
-        }
-
-        private void DestroyFSR()
-        {
-            if (fsrScalerHelper is not null)
-            {
-                UnityHooks.OnPreCull -= fsrScalerHelper.OnPreCull;
-                Object.DestroyImmediate(fsrScalerHelper);
-                fsrScalerHelper = null;
-            }
-
-            if (fsrScaler is not null)
-            {
-                FsrPreRefraction.OnExecute -= fsrScaler.OnPreCull;
-                FsrPrePostProcess.OnExecute -= fsrScaler.OnRenderImage;
-                Object.DestroyImmediate(fsrScaler);
-                fsrScaler = null;
             }
         }
 
@@ -426,7 +334,6 @@ namespace HPVR
 
         public override void OnUpdate()
         {
-#if !VR_DISABLED
             if (SteamVRCamera.instance?.transform is null)
             {
                 return;
@@ -469,37 +376,6 @@ namespace HPVR
             else if (inMainMenu)
             {
                 //MelonLogger.Msg($"Zigga hmd {VRSystem.VrCamPosition.x}|{VRSystem.VrCamPosition.y}|{VRSystem.VrCamPosition.z}  {VRSystem.VrCamRotation.x}|{VRSystem.VrCamRotation.y}|{VRSystem.VrCamRotation.z}");
-            }
-#endif
-            if (FSR_Enabled && ((inGameMain && GameMainLateStarted) || inMainMenu) && fsrScaler is not null && !fsrScaler.Initialized)
-            {
-                if (!secondSetup)
-                {
-                    secondSetup = true;
-                }
-                fsrScaler.Init(Camera.main);
-
-                if (inGameMain)
-                {
-                    foreach (var comp in GameMenu.Singleton._globalVolume.profile.components)
-                    {
-                        if (comp.GetIl2CppType() == Il2CppType.Of<Exposure>())
-                        {
-                            var exp = comp.Cast<Exposure>();
-                            exp.mode.value = ExposureMode.Automatic;
-                            exp.adaptationMode.value = AdaptationMode.Progressive;
-                            exp.limitMin.value = secondSetup ? 2.3f : 1.3f;
-                            exp.limitMax.value = 100;
-                            exp.fixedExposure.value = 1;
-                            exp.compensation.value = 100;
-                        }
-                    }
-                }
-                else if (inMainMenu)
-                {
-                    var overrideVol = GameObject.Find("Exposure Override Volume").GetComponent<Volume>().profile.components[0];
-                    overrideVol.Cast<Exposure>().fixedExposure.value = secondSetup ? 3f : 3.5f;
-                }
             }
         }
 
@@ -545,13 +421,13 @@ namespace HPVR
             }
             else
             {
-                MelonLogger.Msg("we have no skeleton for the left");
+                //MelonLogger.Msg("we have no skeleton for the left");
                 leftCurls = new(new float[] {
-                    (SteamVRActions.hpvr_Move.active || (SteamVRActions.hpvr_GameMenu.active && SteamVRActions.hpvr_InteractUI.activeDevice == SteamVRInputSources.LeftHand) || SteamVRActions.hpvr_Pee.active || SteamVRActions.hpvr_Masturbate.active ) ? 1 : 0,
-                    (SteamVRActions.hpvr_InteractUI.active && SteamVRActions.hpvr_InteractUI.activeDevice == SteamVRInputSources.LeftHand) ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.active ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.active ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.active ? 1 : 0 });
+                    (SteamVRActions.hpvr_Move.delta != Vector2.zero || SteamVRActions.hpvr_GameMenu.GetState(SteamVRInputSources.LeftHand) || SteamVRActions.hpvr_Pee.state || SteamVRActions.hpvr_Masturbate.state ) ? 1 : 0,
+                    SteamVRActions.hpvr_InteractUI.GetState(SteamVRInputSources.LeftHand) ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0 });
             }
             LeftHandRootBone.GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[1]));
             LeftHandRootBone.GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[1]));
@@ -576,14 +452,14 @@ namespace HPVR
             }
             else
             {
-                MelonLogger.Msg("we have no skeleton for the rgith");
+                //MelonLogger.Msg("we have no skeleton for the rgith");
                 rightCurls = new(new float[] {
-                    (SteamVRActions.hpvr_Flash.active ||SteamVRActions.hpvr_SnapTurnLeft.active ||SteamVRActions.hpvr_SnapTurnRight.active ||SteamVRActions.hpvr_UI_Radial.active ||SteamVRActions.hpvr_Self_Radial.active ||
-                    (SteamVRActions.hpvr_GameMenu.active && SteamVRActions.hpvr_InteractUI.activeDevice == SteamVRInputSources.RightHand) || SteamVRActions.hpvr_Combat.active || SteamVRActions.hpvr_Inventory.active ) ? 1 : 0,
-                    (SteamVRActions.hpvr_InteractUI.active && SteamVRActions.hpvr_InteractUI.activeDevice == SteamVRInputSources.RightHand) ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.active ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.active ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.active ? 1 : 0 });
+                    (SteamVRActions.hpvr_Flash.state ||SteamVRActions.hpvr_SnapTurnLeft.state ||SteamVRActions.hpvr_SnapTurnRight.state ||SteamVRActions.hpvr_UI_Radial.state ||SteamVRActions.hpvr_Self_Radial.state ||
+                    SteamVRActions.hpvr_GameMenu.GetState(SteamVRInputSources.RightHand) || SteamVRActions.hpvr_Combat.state || SteamVRActions.hpvr_Inventory.state ) ? 1 : 0,
+                    SteamVRActions.hpvr_InteractUI.GetState(SteamVRInputSources.RightHand) ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0 });
             }
             RightHandRootBone.GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[1]));
             RightHandRootBone.GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[1]));
@@ -681,6 +557,7 @@ namespace HPVR
             {
                 return;
             }
+            //fix allow going smaller. maybe disable disabkle animator or use prefab for original player head bone height. or save on starting before first call to here
             float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
             PlayerCharacter.Player.SetDefaultScaleImmediately(sizeF);
         }
@@ -780,12 +657,12 @@ namespace HPVR
             else if (VRSystem.HandInputActive)
             {
                 NarratorManager.Singleton.Toggle();
+                VRSystem.ShowChar();
             }
         }
 
         private void CheckAndBindPlayerHandsToVRHands()
         {
-#if !VR_DISABLED
             if (!createdPlayerHandTargets)
             {
                 MelonLogger.Warning("Creating Player Hand IK Targets");
@@ -793,7 +670,6 @@ namespace HPVR
                 createdPlayerHandTargets = true;
                 ScalePlayerToHMDHeight();
             }
-#endif
         }
 
         private void CreatePlayerHandIKTargets()
@@ -803,12 +679,13 @@ namespace HPVR
             //according to the tutorial:
             MelonLogger.Msg("Setting up VRIK Targets");
             var vriklHand = Object.Instantiate(PlayerCharacter.Player.lHand);
-            vriklHand.parent = Player.instance.leftHand.transform;
-            vriklHand.localRotation = Quaternion.Euler(10, 350, 80);
+            vriklHand.parent = Player.instance.leftHand.GetComponent<HandPhysics>().handCollider.transform;
+            //fix hand target rotation -> need help
+            vriklHand.localRotation = Quaternion.Euler(10, 350, 0);
             vriklHand.localPosition = new(0, 0, 0);
             var vrikrHand = Object.Instantiate(PlayerCharacter.Player.rHand);
-            vrikrHand.parent = Player.instance.rightHand.transform;
-            vrikrHand.localRotation = Quaternion.Euler(10, 350, 280);
+            vrikrHand.parent = Player.instance.rightHand.GetComponent<HandPhysics>().handCollider.transform;
+            vrikrHand.localRotation = Quaternion.Euler(10, 350, 0);
             vrikrHand.localPosition = new(0, 0, 0);
             var vrikneck = Object.Instantiate(PlayerCharacter.Player.Head);
             vrikneck.parent = Player.instance.hmdTransform;
@@ -835,7 +712,7 @@ namespace HPVR
             vrik.enabled = false;
             vrik.solver.plantFeet = true;
             vrik.solver.locomotion.mode = IKSolverVR.Locomotion.Mode.Procedural;
-            vrik.solver.locomotion.footDistance = 0.25f;
+            vrik.solver.locomotion.footDistance = 0.2f;
             vrik.solver.locomotion.angleThreshold = 30;
             vrik.solver.spine.headTarget = vrikneck;
             vrik.solver.leftArm.target = vriklHand;
@@ -905,7 +782,7 @@ namespace HPVR
             lRing2.localPosition = new(-0.037f, -0.0019f, 0.0149f);
             var lRing3 = new GameObject("lRing3").transform;
             lRing3.parent = lRing2;
-            lRing3.localRotation = Quaternion.Euler(12.2844f, 6.7195f, 16.3946f);
+            lRing3.localRotation = Quaternion.Euler(12.2844f, 66.7195f, 16.3946f);
             lRing3.localPosition = new(-0.0202f, -0.0013f, 0.0085f);
             var lThumb1 = new GameObject("lThumb1").transform;
             lThumb1.parent = LeftHandOpen;
@@ -983,7 +860,8 @@ namespace HPVR
             rRing3.localPosition = new(0.0201f, -0.0014f, 0.0085f);
             var rThumb1 = new GameObject("rThumb1").transform;
             rThumb1.parent = RightHandOpen;
-            rThumb1.localRotation = Quaternion.Euler(16.2263f, 4.4125f, 353.1956f);
+            //todo raise thumbs here and left hand open -> need help
+            rThumb1.localRotation = Quaternion.Euler(16.2263f, -44.4125f, 353.1956f);
             rThumb1.localPosition = new(-0.0017f, -0.0012f, 0.0271f);
             var rThumb2 = new GameObject("rThumb2").transform;
             rThumb2.parent = rThumb1;
@@ -1060,12 +938,6 @@ namespace HPVR
             MelonLogger.Msg("late start");
             GameMainLateStarted = true;
 
-            if (!HDDynamicResolutionPlatformCapabilities.DLSSDetected && FSR_Enabled)
-            {
-                SetUpFSR3();
-            }
-
-#if !VR_DISABLED
             CreateHouseBoundaryFixes();
             UpdateInteractiveItems();
 
@@ -1105,15 +977,12 @@ namespace HPVR
                 coll.gameObject.SetActive(false);
             }
             MelonLogger.Msg("removing player colliders2");
-            foreach (var coll in PlayerCharacter.Player.PuppetMaster.transform.FindDeepChild(PlayerCharacter.Player.Gender == Genders.Female ? "lShldrBend" : "lShldr").GetComponentsInChildren<Collider>())
-            {
-                coll.gameObject.SetActive(false);
-            }
-            MelonLogger.Msg("removing player colliders3");
-            foreach (var coll in PlayerCharacter.Player.PuppetMaster.transform.FindDeepChild(PlayerCharacter.Player.Gender == Genders.Female ? "rShldrBend" : "rShldr").GetComponentsInChildren<Collider>())
-            {
-                coll.gameObject.SetActive(false);
-            }
+            Transform lshldr = PlayerCharacter.Player.PlayerRootTransform.GetChild(1).FindDeepChild(PlayerCharacter.Player.Gender == Genders.Female ? "lShldrBend" : "lShldr");
+            lshldr.GetChild(0).gameObject.SetActive(false);
+            lshldr.GetChild(0).GetChild(0).gameObject.SetActive(false);
+            Transform rshldr = PlayerCharacter.Player.PlayerRootTransform.GetChild(1).FindDeepChild(PlayerCharacter.Player.Gender == Genders.Female ? "rShldrBend" : "rShldr");
+            rshldr.GetChild(0).gameObject.SetActive(false);
+            rshldr.GetChild(0).GetChild(0).gameObject.SetActive(false);
 
             MelonLogger.Msg("removing cinemachine");
             var cinemachineBrain = Object.FindObjectOfType<CinemachineBrain>();
@@ -1133,26 +1002,38 @@ namespace HPVR
             button.onClick.AddListener(new Action(() =>
             {
                 MelonLogger.Msg("rescaling player height");
-                GameMenu.Singleton?.Toggle();
+                if (GameMenu.Singleton?.IsShowing ?? false)
+                {
+                    GameMenu.Singleton?.Toggle();
+                }
+
                 HPVR.Instance?.ScalePlayerToHMDHeight();
             }));
             var background = GameMenu.Singleton.Canvas.GetComponent<RectTransform>();
             background.sizeDelta = new(700, 850);
             background.pivot = new(0.5f, 0.7f);
 
+            RadialMenu.Singleton.add_OnBeforeThisCanvasOpens(new Action<CanvasBase>(b =>
+            {
+                //when we open radial from inventory we plant it where we are pointing with this
+                if (InventoryUI.Singleton.IsShowing)
+                {
+                    RadialInteractable.SetRadialPos(Vector3.zero);
+                }
+            }));
+
             //this one might crash so we do it last
             MelonLogger.Msg("Setting um canvases");
+            UIManager.OnSceneChange();
             SetUpInGameCanvas();
-#endif
+            SteamVRFade.Start(Color.clear, 0.8f);
         }
 
         private void UpdateCameraCulling()
         {
-#if !VR_DISABLED
             SteamVRCamera.instance.camera.cullingMask &= ~LayerMask.GetMask("InvisibleToMainCamera");
 
             updatedCameraCull = true;
-#endif
         }
 
         private void SetUpDialogueCanvas()
@@ -1198,56 +1079,86 @@ namespace HPVR
             foreach (var obj in Object.FindObjectsOfTypeAll(Il2CppType.Of<Canvas>()))
             {
                 Canvas canvas = obj.Cast<Canvas>();
+                MelonLogger.Msg("setting up " + canvas.gameObject.name);
                 switch (canvas.gameObject.name)
                 {
                     case "Relationship Notificatiops Canvas":
-                        canvas.MoveContents(new Vector3(200, 0, 0));
+                        Transform holder = canvas.transform.GetChild(1);
+                        holder.localPosition = new(-300, 220, 0);
+                        holder.GetComponent<RectTransform>().sizeDelta = new(100, 100);
+                        holder.GetComponent<RectTransform>().pivot = new(-2.8f, -1.7f);
+                        holder.GetChild(0).localPosition = new(344, 220, 0); //text
+                        holder.GetChild(1).localPosition = new(245, 220, 0); //image
+                        canvas.GetComponent<RectTransform>().sizeDelta = new(1100, 1300);
+                        canvas.GetComponent<RectTransform>().pivot = new(0.65f, 0.45f);
+                        canvas.transform.GetChild(0).localPosition = new(0, 220, 0); //shadow
                         goto case "GameOverCanvas";
                     case "BGCUICanvas":
-                        canvas.MoveContents(new Vector3(0, -400, 0));
-                        canvas.GetComponent<RectTransform>().sizeDelta *= 0.7f;
+                        canvas.GetComponent<RectTransform>().sizeDelta = new(900, 750);
+                        var child = canvas.transform.GetChild(0);
+                        child.localPosition = new(0, 450, 0);
+                        child.localScale = new(1, 1, 1);
+                        child.GetComponent<Image>().enabled = false;
+                        child.GetChild(0).GetComponent<RectTransform>().sizeDelta = new(0, 250);
+                        child.GetChild(0).GetComponent<Text>().verticalOverflow = VerticalWrapMode.Overflow;
+                        child.localEulerAngles = new(-20, 0, 0);
                         goto case "GameOverCanvas";
                     case "NarrartorCanvas":
-                        canvas.MoveContents(new Vector3(0, 300, 0));
-                        canvas.GetComponent<RectTransform>().sizeDelta *= 0.7f;
+                        canvas.MoveContents(new Vector3(0, 250, 0));
+                        canvas.GetComponent<RectTransform>().sizeDelta = new(1200, 1100);
                         goto case "GameOverCanvas";
                     case "OrgasmManager":
                         canvas.MoveContents(new Vector3(0, -200, 0));
+                        canvas.GetComponent<RectTransform>().sizeDelta = new(1000, 1000);
+                        goto case "GameOverCanvas";
+                    case "CombatManager":
+                        canvas.GetComponent<RectTransform>().sizeDelta = new(1200, 700);
                         goto case "GameOverCanvas";
                     case "MiniGameCanvas":
-                    case "CombatManager":
                     case "ScreenFadeCanvas":
                     case "GameOverCanvas":
                         canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
                         break;
                     default:
-                        if ((canvas.transform?.parent?.name is (
-                            "Messages"
-                            or "InputManager2"
-                            or "QuestPopup"
-                            or "ThrowMeter" //todo fix at all
-                            )) || (canvas.transform?.name is (
-                            "Messages"
-                            or "QuestPopup"
-                            or "InputManager2"
-                            or "ThrowMeter"
-                            )))
+                        if (canvas.transform?.parent?.name is "ThrowMeter")
                         {
+                            canvas.transform.localPosition = new(0, 0, 0);
+                            canvas.transform.GetChild(0).localPosition = new(0, 0, 0);
                             canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
                         }
-                        else if (canvas.transform?.parent?.name is (
-                            "OpportunityWindow"
-                            ))
+                        else if (canvas.transform?.parent?.name is "OpportunityWindow")
                         {
-                            canvas.MoveContents(new Vector3(-350, -50, 0));
+                            canvas.MoveContents(new Vector3(-350, 0, 0));
                             canvas.GetComponent<RectTransform>().sizeDelta *= 1.5f;
                             canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
+                            canvas.GetComponent<RectTransform>().localScale = new(0.0015f, 0.0015f, 0.0015f);
+                        }
+                        else if (canvas.transform?.parent?.name is "InputManager2")
+                        {
+                            canvas.GetComponent<RectTransform>().sizeDelta *= 1.2f;
+                        }
+                        else if (canvas.transform?.parent?.name is "QuestPopup")
+                        {
+                            canvas.transform.GetChild(0).localPosition = new Vector3(400 + 770, 300, 0);
+                            canvas.transform.GetChild(0).localScale = new(2, 2, 2);
+                            canvas.transform.GetChild(0).localEulerAngles = new(-20, 0, 0);
+                            canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
+                            canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
+                        }
+                        else if (canvas.transform?.parent?.name is "Messages")
+                        {
+                            //canvas.MoveContents(new Vector3(-260, 0, 0));
+                            canvas.transform.localScale *= 1.6f;
+                            canvas.GetComponent<RectTransform>().pivot = new(0.7f, 0.5f);
                             canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
                         }
                         break;
 
                     //dont add to these
                     case "UIRadialMenuCanvas": //uiradial = messages, opportunity window open radial
+                        UIManager.CanvasToIgnore.Add(canvas.name);
+                        UIRadialMenu.Singleton.transform.FindDeepChild("Target")?.gameObject?.SetActive(false);
+                        UIRadialMenu.Singleton.transform.FindDeepChild("Line")?.gameObject?.SetActive(false);
                         canvas.transform.localScale *= 1.7f;
                         goto case "UseSelectCanvas";
                     case "DebugCanvas": //debug log
@@ -1262,11 +1173,10 @@ namespace HPVR
                     case "LoadCanvas":
                     case "CameraView":
                     case "MadisonPhoneCanvas":
-                    case "UseSelectCanvas":
                         break;
                     case "DialogueCanvas":
                         Dialogue = canvas;
-                        Dialogue.transform.localScale *= 1.1f;
+                        Dialogue.transform.localScale *= 1.5f;
                         break;
                     case "RadialMenuCanvas":
                         UIManager.CanvasToIgnore.Add(canvas.name);
@@ -1279,8 +1189,15 @@ namespace HPVR
                             };
                         }
                         canvas.transform.localScale *= 1.5f;
+                        RadialMenu.Singleton.transform.FindDeepChild("Target")?.gameObject?.SetActive(false);
+                        RadialMenu.Singleton.transform.FindDeepChild("Line")?.gameObject?.SetActive(false);
+                        break;
+                    case "UseSelectCanvas":
+                        canvas.transform.localScale *= 1.3f;
                         break;
                     case "InventoryCanvas":
+                        UIManager.CanvasToIgnore.Add(canvas.name);
+                        canvas.transform.localScale *= 1.3f;
                         break;
                     case "InteractionCanvas":
                         canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
@@ -1299,7 +1216,7 @@ namespace HPVR
                 {
                     DialogueSpeaker = DialogueUI.Singleton.CurrentSpeaker;
                     DialogueVisible = true;
-                    MelonLogger.Msg("set item and dialogue visible");
+                    //MelonLogger.Msg("set item and dialogue visible");
                 }
                 SetUpDialogueCanvas();
             }
@@ -1308,9 +1225,9 @@ namespace HPVR
             {
                 if (DialogueSpeaker is not null && VRSystem.MovementEnabled)
                 {
-                    if (DistanceEvaluator.EvaluateOne(DialogueSpeaker.gameObject, SteamVRCamera.instance.gameObject, 2.3f, GreaterThanLessThanEquations.GreaterThan))
+                    if (DistanceEvaluator.EvaluateOne(DialogueSpeaker.gameObject, SteamVRCamera.instance.gameObject, 2.2f, GreaterThanLessThanEquations.GreaterThan))
                     {
-                        MelonLogger.Msg("more than 2.3f away");
+                        //MelonLogger.Msg("more than 2.2f away");
                         VRSystem.MovementEnabled = false;
                     }
                 }
@@ -1320,7 +1237,7 @@ namespace HPVR
                 DialogueSpeaker = null;
                 DialogueVisible = false;
                 VRSystem.MovementEnabled = true;
-                MelonLogger.Msg("unset item and dialogue visibility");
+                //MelonLogger.Msg("unset item and dialogue visibility");
             }
             else if (!DialogueVisible && !DialogueUI.Singleton.IsShowing && DialogueSpeaker is not null)
             {

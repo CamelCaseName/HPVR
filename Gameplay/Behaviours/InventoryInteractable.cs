@@ -1,9 +1,7 @@
-﻿using HPVR.UI;
+﻿using Il2Cpp;
 using Il2CppEekCharacterEngine.Interaction;
-using Il2CppInterop.Runtime.Injection;
 using MelonLoader;
 using UnityEngine;
-using Valve.VR;
 using Valve.VR.InteractionSystem;
 
 namespace HPVR.Gameplay.Behaviours
@@ -52,19 +50,38 @@ namespace HPVR.Gameplay.Behaviours
                 return;
             }
 
-            if (hand.uiInteractAction != null && hand.uiInteractAction.stateUp)
-            {
-                Vector3 point = Vector3.zero;
-                if (hand.handType == SteamVRInputSources.LeftHand)
-                {
-                    point = Laser.LeftLaser.LastHit.point;
-                }
-                else if (hand.handType == SteamVRInputSources.RightHand)
-                {
-                    point = Laser.RightLaser.LastHit.point;
-                }
+            //if (hand.uiInteractAction is not null && hand.uiInteractAction.stateUp)
+            //{
+            //    Vector3 point = Vector3.zero;
+            //    if (hand.handType == SteamVRInputSources.LeftHand)
+            //    {
+            //        point = Laser.LeftLaser.LastHit.point;
+            //    }
+            //    else if (hand.handType == SteamVRInputSources.RightHand)
+            //    {
+            //        point = Laser.RightLaser.LastHit.point;
+            //    }
 
-                RadialInteractable.ToggleRadial(point, ItemManager.GetItemByGameObjectName(gameObject.name));
+            //    RadialInteractable.ToggleRadial(point, ItemManager.GetItemByGameObjectName(gameObject.name));
+            //}
+            if (hand.grabGripAction is not null && hand.grabGripAction.stateDown)
+            {
+                InteractiveItem item = ItemManager.GetItemByGameObjectName(gameObject.name);
+                MelonLogger.Msg("trying to grab " + item.name + "from inventory");
+                var grab = item.GetComponent<GrabbableInteractable>();
+                if (grab is null)
+                {
+                    MelonLogger.Msg("not grabbable");
+                }
+                else
+                {
+                    InventoryUI.Singleton.Toggle();
+                    MelonLogger.Msg("discard");
+                    item.Discard();
+                    MelonLogger.Msg("set pos");
+                    item.transform.position = hand.objectAttachmentPoint.position;
+                    //item.transform.position = hand.objectAttachmentPoint.position + item.CarryPositionOffset;
+                }
             }
         }
     }
