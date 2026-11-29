@@ -113,9 +113,12 @@ namespace HPVR.UI
                                 }
                                 if (canvas.transform.parent.name == "QuestPopup")
                                 {
-                                    canvas.transform.GetChild(0).localPosition = new Vector3(400 + 770, 300, 0);
-                                    canvas.transform.GetChild(0).localScale = new(2, 2, 2);
-                                    canvas.transform.GetChild(0).localEulerAngles = new(-20, 0, 0);
+                                    for (int i = 0; i < canvas.transform.childCount; i++)
+                                    {
+                                        canvas.transform.GetChild(i).localPosition = new Vector3(400 + 770, 300, 0);
+                                        canvas.transform.GetChild(i).localScale = new(2, 2, 2);
+                                        canvas.transform.GetChild(i).localEulerAngles = new(-20, 0, 0);
+                                    }
                                     canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
                                 }
                                 else if (canvas.transform.parent.name == "OpportunityWindow")

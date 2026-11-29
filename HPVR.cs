@@ -52,10 +52,10 @@ namespace HPVR
         private Transform? LeftHandRootBone;
         private Transform? RightHandRootBone;
         public VRIK? vrik;
-        public Vector3 leftHandFingerRotation = new(0, 5, 60);
-        public Vector3 rightHandFingerRotation = new(0, -5, -60);
-        public Vector3 leftHandThumbRotation = new(-1, -20, 5);
-        public Vector3 rightHandThumbRotation = new(-1, 20, 5);
+        public Vector3 leftHandFingerRotation = new(0, 25, 60);
+        public Vector3 rightHandFingerRotation = new(0, -20, -60);
+        public Vector3 leftHandThumbRotation = new(40, -40, 10);
+        public Vector3 rightHandThumbRotation = new(40, 40, -10);
         private bool GameMainLateStarted = false;
         private bool setUpLateStartHook = false;
 
@@ -90,6 +90,7 @@ namespace HPVR
         ////////fix player taking actually trigger the take reactions (need some more testing when sth counts as held)
         ////////fix new quest info creation canvas position being wrong
         ////////todo make inventory placed in world and not bound to player head so you can grab items from it. place in reach of hands, and if used on pointer teleport to hand
+        ////////fix player head visible
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo turn off cutscene movement in game main, but keep the teleporting and rotation setting in x and z (cinemachien shots on a timeline track, default setup)
         //todo use fists to hit people, depending on speed and if fully made a fist
@@ -557,8 +558,14 @@ namespace HPVR
             {
                 return;
             }
-            //fix allow going smaller. maybe disable disabkle animator or use prefab for original player head bone height. or save on starting before first call to here
+            ////////fix allow going smaller. maybe disable disabkle animator or use prefab for original player head bone height. or save on starting before first call to here
             float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
+            if (sizeF > 0.99f)
+            {
+                //vrik.Disable();
+                //sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
+                //vrik.Start();
+            }
             PlayerCharacter.Player.SetDefaultScaleImmediately(sizeF);
         }
 
@@ -680,13 +687,12 @@ namespace HPVR
             MelonLogger.Msg("Setting up VRIK Targets");
             var vriklHand = Object.Instantiate(PlayerCharacter.Player.lHand);
             vriklHand.parent = Player.instance.leftHand.GetComponent<HandPhysics>().handCollider.transform;
-            //fix hand target rotation -> need help
-            vriklHand.localRotation = Quaternion.Euler(10, 350, 0);
-            vriklHand.localPosition = new(0, 0, 0);
+            vriklHand.localRotation = Quaternion.Euler(325, 0, 72);
+            vriklHand.localPosition = new(0, 0.09f, 0.92f);
             var vrikrHand = Object.Instantiate(PlayerCharacter.Player.rHand);
             vrikrHand.parent = Player.instance.rightHand.GetComponent<HandPhysics>().handCollider.transform;
-            vrikrHand.localRotation = Quaternion.Euler(10, 350, 0);
-            vrikrHand.localPosition = new(0, 0, 0);
+            vrikrHand.localRotation = Quaternion.Euler(325, 0, 275);
+            vrikrHand.localPosition = new(0, 0.09f, 0.92f);
             var vrikneck = Object.Instantiate(PlayerCharacter.Player.Head);
             vrikneck.parent = Player.instance.hmdTransform;
             vrikneck.localRotation = Quaternion.Euler(0, 0, 0);
@@ -786,7 +792,7 @@ namespace HPVR
             lRing3.localPosition = new(-0.0202f, -0.0013f, 0.0085f);
             var lThumb1 = new GameObject("lThumb1").transform;
             lThumb1.parent = LeftHandOpen;
-            lThumb1.localRotation = Quaternion.Euler(12.8347f, 348.3466f, 5.5996f);
+            lThumb1.localRotation = Quaternion.Euler(22.8135f, 19.866f, 316.1444f);
             lThumb1.localPosition = new(0.0018f, -0.0013f, 0.0271f);
             var lThumb2 = new GameObject("lThumb2").transform;
             lThumb2.parent = lThumb1;
@@ -852,16 +858,15 @@ namespace HPVR
             rRing1.localPosition = new(0.0439f, 0.0028f, 0.0246f);
             var rRing2 = new GameObject("rRing2").transform;
             rRing2.parent = rRing1;
-            rRing2.localRotation = Quaternion.Euler(9.7437f, 355.339f, 351.6165f);
+            rRing2.localRotation = Quaternion.Euler(34.3703f, 31.8016f, 10.1536f);
             rRing2.localPosition = new(0.037f, -0.0019f, 0.0149f);
             var rRing3 = new GameObject("rRing3").transform;
             rRing3.parent = rRing2;
-            rRing3.localRotation = Quaternion.Euler(11.2204f, 354.2007f, 347.3634f);
+            rRing3.localRotation = Quaternion.Euler(350.9023f, 31.7924f, 7.3403f);
             rRing3.localPosition = new(0.0201f, -0.0014f, 0.0085f);
             var rThumb1 = new GameObject("rThumb1").transform;
             rThumb1.parent = RightHandOpen;
-            //todo raise thumbs here and left hand open -> need help
-            rThumb1.localRotation = Quaternion.Euler(16.2263f, -44.4125f, 353.1956f);
+            rThumb1.localRotation = Quaternion.Euler(22.9896f, 331.4776f, 28.7043f);
             rThumb1.localPosition = new(-0.0017f, -0.0012f, 0.0271f);
             var rThumb2 = new GameObject("rThumb2").transform;
             rThumb2.parent = rThumb1;

@@ -74,16 +74,20 @@ namespace HPVR.Gameplay.Behaviours
                         //dont work? item name is here, but we dont get a trigger from anyone
 
                         MelonLogger.Msg("currently holding " + item.DisplayName);
-                        IKInteraction.Singleton.CurrentlyHolding = item;
-                        if(hand.handType == SteamVRInputSources.LeftHand)
+                        IKInteraction.Singleton._CurrentlyHolding_k__BackingField = item;
+                        IKInteraction.Singleton._grabbed = true;
+                        IKInteraction.Singleton.IsGrabbing = true;
+                        IKInteraction.Singleton._throwTarget = item.gameObject;
+                        item.isHeldNow = true;
+                        //PlayerCharacter.Player.OnItemGrabbed();
+                        item.OnPlayerGrabbed();
+                        if (hand.handType == SteamVRInputSources.LeftHand)
                         {
                             item.leftHandAttached = true;
-                            item.isHeldNow = true;
                         }
                         else
                         {
                             item.rightHandAttached = true;
-                            item.isHeldNow = true;
                         }
                     }
                     if (rigidbody is not null)
@@ -135,9 +139,14 @@ namespace HPVR.Gameplay.Behaviours
                 hand.HoverUnlock(interactable);
                 //PlayerCharacter.Player.Inventory.Add(item.gameObject);
                 item.Take(true);
+                PlayerCharacter.Player.OnPlayerTook(item);
+                IKInteraction.Singleton.OnPlayerTook(item);
                 if (item is not null && IKInteraction.Singleton is not null)
                 {
                     IKInteraction.Singleton.CurrentlyHolding = null!;
+                    IKInteraction.Singleton._grabbed = false;
+                    IKInteraction.Singleton._throwTarget = null;
+                    IKInteraction.Singleton.IsGrabbing = false;
                     item.leftHandAttached = false;
                     item.rightHandAttached = false;
                     item.isHeldNow = false;
@@ -170,6 +179,17 @@ namespace HPVR.Gameplay.Behaviours
                 if (item is not null && IKInteraction.Singleton is not null)
                 {
                     IKInteraction.Singleton.CurrentlyHolding = null!;
+                    IKInteraction.Singleton._grabbed = false;
+                    IKInteraction.Singleton._throwTarget = null;
+                    IKInteraction.Singleton.IsGrabbing = false;
+                    item.leftHandAttached = false;
+                    item.rightHandAttached = false;
+                    item.isHeldNow = false;
+                    //todo (later) investigate more 
+                    if(rigidbody?.velocity.sqrMagnitude > 0.1f)
+                    {
+                        item.ThrownWithForce = 200;
+                    }
                 }
             }
         }

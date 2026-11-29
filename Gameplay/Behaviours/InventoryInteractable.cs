@@ -1,4 +1,5 @@
 ﻿using Il2Cpp;
+using Il2CppEekCharacterEngine;
 using Il2CppEekCharacterEngine.Interaction;
 using MelonLoader;
 using UnityEngine;
@@ -76,8 +77,10 @@ namespace HPVR.Gameplay.Behaviours
                 else
                 {
                     InventoryUI.Singleton.Toggle();
-                    MelonLogger.Msg("discard");
-                    item.Discard();
+                    //MelonLogger.Msg("discard");
+                    //item.Discard();
+                    item.gameObject.SetActive(true);
+                    IKInteraction.IKInteractionClosingInventory.Invoke();
                     MelonLogger.Msg("set pos");
                     item.transform.position = hand.objectAttachmentPoint.position;
                     //item.transform.position = hand.objectAttachmentPoint.position + item.CarryPositionOffset;
