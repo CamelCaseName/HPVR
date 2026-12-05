@@ -68,7 +68,7 @@ namespace HPVR.Gameplay.Behaviours
             if (hand.grabGripAction is not null && hand.grabGripAction.stateDown)
             {
                 InteractiveItem item = ItemManager.GetItemByGameObjectName(gameObject.name);
-                MelonLogger.Msg("trying to grab " + item.name + "from inventory");
+                MelonLogger.Msg("trying to grab " + item.name + " from inventory");
                 var grab = item.GetComponent<GrabbableInteractable>();
                 if (grab is null)
                 {
@@ -78,11 +78,13 @@ namespace HPVR.Gameplay.Behaviours
                 {
                     InventoryUI.Singleton.Toggle();
                     //MelonLogger.Msg("discard");
-                    //item.Discard();
                     item.gameObject.SetActive(true);
+                    item.Discard();
                     IKInteraction.IKInteractionClosingInventory.Invoke();
                     MelonLogger.Msg("set pos");
                     item.transform.position = hand.objectAttachmentPoint.position;
+                    
+                    //item.GetComponent<GrabbableInteractable>().
                     //item.transform.position = hand.objectAttachmentPoint.position + item.CarryPositionOffset;
                 }
             }

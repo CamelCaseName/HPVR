@@ -2,6 +2,7 @@
 using Il2CppEekCharacterEngine.Components;
 using Il2CppEekCharacterEngine.Interaction;
 using Il2CppInterop.Runtime.Injection;
+using Il2CppRootMotion;
 using MelonLoader;
 using UnityEngine;
 using Valve.VR;
@@ -74,13 +75,16 @@ namespace HPVR.Gameplay.Behaviours
                         //dont work? item name is here, but we dont get a trigger from anyone
 
                         MelonLogger.Msg("currently holding " + item.DisplayName);
+                        IKInteraction.Singleton._interaction = item.interaction;
                         IKInteraction.Singleton._CurrentlyHolding_k__BackingField = item;
-                        IKInteraction.Singleton._grabbed = true;
+                        IKInteraction.Singleton.CurrentlyHolding = item;
+                        IKInteraction.Singleton._grabbed = false;
                         IKInteraction.Singleton.IsGrabbing = true;
                         IKInteraction.Singleton._throwTarget = item.gameObject;
                         item.isHeldNow = true;
-                        //PlayerCharacter.Player.OnItemGrabbed();
+                        PlayerCharacter.Player.OnItemGrabbed();
                         item.OnPlayerGrabbed();
+                        IKInteraction.Singleton.OnPlayerTook(item);
                         if (hand.handType == SteamVRInputSources.LeftHand)
                         {
                             item.leftHandAttached = true;
@@ -137,19 +141,18 @@ namespace HPVR.Gameplay.Behaviours
             {
                 hand.DetachObject(gameObject);
                 hand.HoverUnlock(interactable);
-                //PlayerCharacter.Player.Inventory.Add(item.gameObject);
-                item.Take(true);
-                PlayerCharacter.Player.OnPlayerTook(item);
-                IKInteraction.Singleton.OnPlayerTook(item);
+                item.OnChooseInteraction("Take");
                 if (item is not null && IKInteraction.Singleton is not null)
                 {
                     IKInteraction.Singleton.CurrentlyHolding = null!;
                     IKInteraction.Singleton._grabbed = false;
                     IKInteraction.Singleton._throwTarget = null;
                     IKInteraction.Singleton.IsGrabbing = false;
+                    IKInteraction.Singleton._interaction = null;
                     item.leftHandAttached = false;
                     item.rightHandAttached = false;
                     item.isHeldNow = false;
+                    item.OnPlayerReleased();
                 }
                 return;
             }

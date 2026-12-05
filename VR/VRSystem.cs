@@ -134,7 +134,12 @@ namespace HPVR.VR
 
         public static void SyncPlayerAndHMD()
         {
+            UpdateHMDPositions();
+            angle = 0;
             rotated = true;
+            UpdateHMDPositions();
+            rotated = false;
+            UpdateHMDPositions();
         }
 
         public static void SetUpSteamVRUnity()
@@ -633,9 +638,9 @@ namespace HPVR.VR
             if (Physics.Raycast(vrPlayer.transform.position + new Vector3(0, Stepheight, 0), directionXZ, out RaycastHit feetInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
                 //check if we hit the hands, we can iognore them
-                if (feetInfo.transform.root != PlayerCharacter.Player.transform.root && feetInfo.transform.root != vrPlayer)
+                if (feetInfo.transform.root != PlayerCharacter.Player?.transform.root && feetInfo.transform.root != vrPlayer)
                 {
-                    MelonLogger.Msg("hit the " + feetInfo.transform.root.name + " with the feet");
+                    //MelonLogger.Msg("hit the " + feetInfo.transform.root.name + " with the feet");
                     feetHadHit = true;
                 }
             }
@@ -643,9 +648,9 @@ namespace HPVR.VR
             //head
             if (Physics.Raycast(VrCamPosition, directionXZ, out RaycastHit headInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
-                if (headInfo.transform.root != PlayerCharacter.Player.transform.root && headInfo.transform.root != vrPlayer)
+                if (headInfo.transform.root != PlayerCharacter.Player?.transform.root && headInfo.transform.root != vrPlayer)
                 {
-                    MelonLogger.Msg("hit the " + headInfo.transform.root.name + " with the head");
+                    //MelonLogger.Msg("hit the " + headInfo.transform.root.name + " with the head");
                     headHadHit = true;
                 }
             }
@@ -654,9 +659,9 @@ namespace HPVR.VR
             if (Physics.Raycast(vrPlayer.transform.position + new Vector3(0, 2 * Stepheight, 0), directionXZ, out RaycastHit stepInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
                 //ignore self collision
-                if (stepInfo.transform.root != PlayerCharacter.Player.transform.root && stepInfo.transform.root != vrPlayer)
+                if (stepInfo.transform.root != PlayerCharacter.Player?.transform.root && stepInfo.transform.root != vrPlayer)
                 {
-                    MelonLogger.Msg("hit the " + stepInfo.transform.root.name + " with the step");
+                    //MelonLogger.Msg("hit the " + stepInfo.transform.root.name + " with the step");
                     stepHadHit = true;
                 }
             }
@@ -721,7 +726,7 @@ namespace HPVR.VR
                         {
                             supposedMove += directionY.normalized * (groundInfo.distance - lift.y + 0.01f);
                         }
-                        else if (groundInfo.transform.root != PlayerCharacter.Player.transform.root && groundInfo.transform.root != vrPlayer)
+                        else if (groundInfo.transform.root != PlayerCharacter.Player?.transform.root && groundInfo.transform.root != vrPlayer)
                         {
                             supposedMove += directionY.normalized * (groundInfo.distance - lift.y + 0.01f);
                             //MelonLogger.Msg($"9: {groundInfo.distance}");

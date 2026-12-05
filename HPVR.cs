@@ -12,15 +12,16 @@ using Il2CppEekEvents;
 using Il2CppEekEvents.Helper;
 using Il2CppEekUI;
 using Il2CppHouseParty;
+using Il2CppHouseParty.Interface;
 using Il2CppInterop.Runtime;
 using Il2CppRootMotion.FinalIK;
 using MelonLoader;
 using SteamVR_Melon.Util;
 using System.Reflection;
 using UnityEngine;
+using UnityEngine.Playables;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Valve.VR;
 using Valve.VR.InteractionSystem;
@@ -62,6 +63,9 @@ namespace HPVR
         //todo (later) turn into option
         private readonly int AA = 2; // 0 = none, 1 = fxaa, 2 = smaa
 
+        private float PlayerModelheight = 0;
+        private static bool justStarted;
+
         static HPVR()
         {
             //MelonLogger.Msg("Static init");
@@ -87,35 +91,31 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ////////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
-        ////////fix player taking actually trigger the take reactions (need some more testing when sth counts as held)
-        ////////fix new quest info creation canvas position being wrong
         ////////todo make inventory placed in world and not bound to player head so you can grab items from it. place in reach of hands, and if used on pointer teleport to hand
         ////////fix player head visible
+        //fix headset fade. called but nothing happens
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo turn off cutscene movement in game main, but keep the teleporting and rotation setting in x and z (cinemachien shots on a timeline track, default setup)
         //todo use fists to hit people, depending on speed and if fully made a fist
         //todo use headset movement in POV sex
         //todo use hand movement to masturbate
-        //todo add real headset fade while setting up scenes. so acitvate when changing scene, deactivate when all out stuff is complete
-        //todo add support for the tablet
+        //todo (later) add support for the tablet
+        //todo (later) add support for the in game camera
+        //todo (later) add support for madisons phone
+        //todo (later) add support for shake light
         //todo (later) only move fingers until they touch the object when holding stuff so we have automatic grip poses
         //todo (later) only actually grip item when two fingers reach it, see above
         //todo (later) move UI to hands instead of tied to head
         //todo (later) add teleportation, maybe steamvrs teleportation component (involved)
         //todo (later) add compatibility for headset + xbox controller
+        //todo (later) add support for compubrah button
 
         public override void OnInitializeMelon()
         {
             try
             {
-#if !VR_DISABLED
                 //also turns on the unityhooks
                 VRSystem.StartVR();
-#else
-                RegisterTypeInIl2Cpp.RegisterAssembly(Assembly.GetAssembly(typeof(SteamVR)));
-                RegisterTypeInIl2Cpp.RegisterAssembly(Assembly.GetAssembly(typeof(MelonXR)));
-                UnityHooks.Init();
-#endif
             }
             catch (NotSupportedException ex)
             {
@@ -145,6 +145,7 @@ namespace HPVR
 
             VRSystem.Gravity = inMainMenu || inGameMain;
             VRSystem.SetUpSteamVRUnity();
+            VRSystem.SyncPlayerAndHMD();
 
             SteamVRFade.Start(Color.black, 0);
 
@@ -188,8 +189,8 @@ namespace HPVR
                 Player.instance.rightHand.useFingerJointHover = false;
                 Player.instance.rightHand.Hide();
 
-                Laser.LeftLaser.SetLaserStartPosition(new(), new(60, 0, 0));
-                Laser.RightLaser.SetLaserStartPosition(new(), new(60, 0, 0));
+                Laser.LeftLaser.SetLaserStartPosition(new(), new(70, 0, 0));
+                Laser.RightLaser.SetLaserStartPosition(new(), new(70, 0, 0));
             }
             else if (inMainMenu)
             {
@@ -207,7 +208,7 @@ namespace HPVR
                 VRSystem.EnableRightCollider();
 
                 Player.instance.transform.rotation = Quaternion.Euler(0, 0, 0);
-                Player.instance.transform.position = new(0.55f, 0, -9);
+                Player.instance.transform.position = new(0.55f, 0, -9f);
 
                 //stop the camera from lerping towards the looktargets
                 MainMenuCharacterCustomization.Singleton._cameraSpeedMultiplier = 0;
@@ -363,6 +364,8 @@ namespace HPVR
                 {
                     CheckAndBindPlayerHandsToVRHands();
                 }
+
+                PrintSceneValues();
             }
             else if (inLoadingScreen)
             {
@@ -413,8 +416,6 @@ namespace HPVR
             Player.instance.leftHand.skeleton.fingerCurls*/
 
             //rthumb1.rotation = default rot * Player.instance.leftHand.skeleton.thumbCurl;
-            //right hand finger curl is about (x 1,y 0,z -10) ratio per bone 
-            //thumb is a bit different :(
             Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float> leftCurls;
             if (Player.instance.leftHand.skeleton is not null)
             {
@@ -560,11 +561,9 @@ namespace HPVR
             }
             ////////fix allow going smaller. maybe disable disabkle animator or use prefab for original player head bone height. or save on starting before first call to here
             float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
-            if (sizeF > 0.99f)
+            if (sizeF > 0.99f && sizeF < 1.01f)
             {
-                //vrik.Disable();
-                //sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
-                //vrik.Start();
+                sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (PlayerModelheight - vrik.references.root.position.y);
             }
             PlayerCharacter.Player.SetDefaultScaleImmediately(sizeF);
         }
@@ -697,6 +696,7 @@ namespace HPVR
             vrikneck.parent = Player.instance.hmdTransform;
             vrikneck.localRotation = Quaternion.Euler(0, 0, 0);
             vrikneck.localPosition = new(0, -0.05f, -0.12f);
+            PlayerModelheight = vrikneck.position.y;
             Object.DestroyImmediate(vrikneck.GetChild(6).gameObject);
             Object.DestroyImmediate(vrikneck.GetChild(5).gameObject);
             Object.DestroyImmediate(vrikneck.GetChild(4).gameObject);
@@ -726,6 +726,7 @@ namespace HPVR
             vrik.AutoDetectReferences();
             //vrik.GuessHandOrientations();
             vrik.enabled = true;
+            vrik.Start();
             MelonLogger.Msg("Done setting VRIK up");
 
             //Create interactionobject for finalik
@@ -973,6 +974,10 @@ namespace HPVR
                 SteamVRActions.hpvr_InteractUI.onStateUp += (state, source) => UpdateDialogueResponses();
             }
 
+            PlayerCharacter.Player.SetPlayerHeadAndEyesVisible(false);
+            PlayerCharacter.Player.HeadMesh.SetActive(false);
+            PlayerCharacter.Player.HeadMesh.SetActive(false);
+
             Player.instance.transform.rotation = Quaternion.Euler(0, 180, 0);//Quaternion.AngleAxis(180, Vector3.up);
             Player.instance.transform.position = new(0.65f, 0, 3.55f);
 
@@ -1027,11 +1032,65 @@ namespace HPVR
                 }
             }));
 
+            //check scene
+            //todo find good hook
+            CutSceneManager.add_OnTryPlayCutscene(new Action<bool>((b) =>
+            {
+                PrintSceneValues();
+            }));
+
             //this one might crash so we do it last
             MelonLogger.Msg("Setting um canvases");
             UIManager.OnSceneChange();
             SetUpInGameCanvas();
             SteamVRFade.Start(Color.clear, 0.8f);
+
+        }
+
+        static void PrintSceneValues()
+        {
+            var Director = CutSceneManager.CurrentPlayerScene?.TimeLine;
+            if (Director is not null && Director.state == PlayState.Playing && !justStarted)
+            {
+                MelonLogger.Msg("cutscene: " + Director.name);
+                justStarted = true;
+                var tracks = Il2CppSystem.IO.MonoLinqHelper.ToArray(Director.playableAsset.outputs);
+                int i = 0;
+                int j = 0;
+
+                foreach (var track in tracks)
+                {
+                    MelonLogger.Msg("track " + i++);
+                    MelonLogger.Msg("track name: " + track.streamName);
+                    if (track.GetIl2CppType() == Il2CppType.Of<CinemachineTrack>())
+                    {
+                        foreach (var clip in track.sourceObject.Cast<CinemachineTrack>().clips)
+                        {
+                            MelonLogger.Msg("clip " + j++);
+                            MelonLogger.Msg("clip name: " + clip);
+                            //MelonLogger.Msg("c..." + clip.asset);
+                            if (clip.asset.GetIl2CppType() == Il2CppType.Of<CinemachineShot>())
+                            {
+                                var shot = clip.asset.Cast<CinemachineShot>();
+                                MelonLogger.Msg("Shot playing at:" + clip.start + " for " + clip.duration + (clip.hasBlendIn ? "s and blend in: " + clip.blendInDuration : "") + (clip.hasBlendOut ? "s and out: " + clip.blendOutDuration : "") + "s");
+                                var cam = Director.GetReferenceValue(shot.VirtualCamera.exposedName, out _).Cast<CinemachineVirtualCameraBase>();
+                                MelonLogger.Msg("O--- " + cam.name + " - " + cam.transform.position + " - " + cam.transform.eulerAngles);
+                                //todo while a cutscene is playing, disable the cinemachine? or cinemachine track, then warp the player such that the headset points to where you are looking. 
+                                //and as the virtual cameras are animated, we jump to them the first time they are called, or when the movement difference is above a certain value (eg it jumped)
+                                //this should fix cutscenes.
+                            }
+                        }
+                    }
+                    else
+                    {
+                        MelonLogger.Msg("not cinemachine track but: " + track.GetIl2CppType().Name);
+                    }
+                }
+            }
+            if (Director?.state == PlayState.Paused)
+            {
+                justStarted = false;
+            }
         }
 
         private void UpdateCameraCulling()
@@ -1096,7 +1155,7 @@ namespace HPVR
                         holder.GetChild(1).localPosition = new(245, 220, 0); //image
                         canvas.GetComponent<RectTransform>().sizeDelta = new(1100, 1300);
                         canvas.GetComponent<RectTransform>().pivot = new(0.65f, 0.45f);
-                        canvas.transform.GetChild(0).localPosition = new(0, 220, 0); //shadow
+                        canvas.transform.GetChild(0).localPosition = new(-220, 220, 0); //shadow
                         goto case "GameOverCanvas";
                     case "BGCUICanvas":
                         canvas.GetComponent<RectTransform>().sizeDelta = new(900, 750);
@@ -1144,11 +1203,14 @@ namespace HPVR
                         }
                         else if (canvas.transform?.parent?.name is "QuestPopup")
                         {
-                            canvas.transform.GetChild(0).localPosition = new Vector3(400 + 770, 300, 0);
+                            canvas.transform.GetChild(0).localPosition = new Vector3(400 + 770, 500, 0);
                             canvas.transform.GetChild(0).localScale = new(2, 2, 2);
                             canvas.transform.GetChild(0).localEulerAngles = new(-20, 0, 0);
                             canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
                             canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
+                            QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localPosition = new Vector3(200 + 770, 500, 0);
+                            QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localScale = new(3, 3, 3);
+                            QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localEulerAngles = new(-20, 0, 0);
                         }
                         else if (canvas.transform?.parent?.name is "Messages")
                         {
