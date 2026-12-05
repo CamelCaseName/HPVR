@@ -115,23 +115,25 @@ namespace HPVR.UI
                                 {
                                     for (int i = 0; i < canvas.transform.childCount; i++)
                                     {
-                                        canvas.transform.GetChild(i).localPosition = new Vector3(200 + 770, 500, 0);
-                                        canvas.transform.GetChild(i).localScale = new(3, 3, 3);
+                                        canvas.transform.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
+                                        canvas.transform.GetChild(i).localScale = new(5, 5, 5);
                                         canvas.transform.GetChild(i).localEulerAngles = new(-20, 0, 0);
                                     }
                                     canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
                                 }
                                 else if (canvas.transform.parent.name == "OpportunityWindow")
                                 {
-                                    foreach (var desc in canvas.transform.GetComponentsInChildren<RectTransform>())
+                                    Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<RectTransform> list = canvas.transform.GetComponentsInChildren<RectTransform>();
+                                    for (int i = list.Count - 1; i >= 0; i--)
                                     {
+                                        RectTransform? desc = list[i];
                                         if (desc.name == "Opportunity description")
                                         {
                                             desc.sizeDelta = new(390, 100);
                                             desc.transform.localScale = new(0.7f, 0.7f, 0.7f);
                                             desc.transform.localPosition = new(130, 20, 0);
                                             desc.transform.parent.localScale = new(1.7f, 1.7f, 1.7f);
-                                            desc.transform.parent.localPosition = new(0, -80, 0);
+                                            desc.transform.parent.localPosition = new(0, -80 /*+ (i * -80)*/, 0);
                                             desc.transform.parent.GetChild(0).localPosition = new(0, 67, 0);
                                             desc.transform.parent.parent.localPosition = new(-180, -55, 0);
                                         }

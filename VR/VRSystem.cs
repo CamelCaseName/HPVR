@@ -66,7 +66,7 @@ namespace HPVR.VR
         private static HandCollider? handColliderLeft;
         private static HandCollider? handColliderRight;
 
-        public static SteamVRFade? fade;
+        public static CameraFader? fade;
 
         public static bool Initialized { get; private set; }
 
@@ -263,9 +263,8 @@ namespace HPVR.VR
             headCollider.isTrigger = false;
             headCollider.providesContacts = false;
             headCollider.excludeLayers = LayerMask.GetMask("Character", "Ragdolls", "InteractiveItemsHighlighted", "InteractiveItems");
-            //todo (later) use this?
-            //Camera.main.gameObject.AddComponent<CameraFader>();
-            fade = Camera.main.gameObject.AddComponent<SteamVRFade>();
+            fade = Camera.main.gameObject.AddComponent<CameraFader>();
+            //fade = Camera.main.gameObject.AddComponent<SteamVRFade>();
 
             var eekCam = Object.FindObjectOfType<EekCamera>();
             if (eekCam is not null)
@@ -906,6 +905,10 @@ namespace HPVR.VR
                     {
                         child.transform.localEulerAngles = Vector3.zero;
                     }
+
+                    Transform camera = SteamVRCamera.instance.transform;
+                    InventoryUI.Singleton._canvas.transform.position = camera.position + camera.rotation * Vector3.forward * 1.2f;
+                    InventoryUI.Singleton._canvas.transform.rotation = camera.rotation;
                 }
             };
 
@@ -965,7 +968,7 @@ namespace HPVR.VR
                 {
                     return;
                 }
-                if(UIRadialMenu.Singleton is null)
+                if (UIRadialMenu.Singleton is null)
                 {
                     return;
                 }

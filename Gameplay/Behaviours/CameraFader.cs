@@ -29,16 +29,19 @@ namespace HPVR.Gameplay.Behaviours
             {
                 if (!inFade)
                 {
+                    //todo add fade back in, use HP fade as it works :D
+                    MelonLogger.Msg("start fade");
                     inFade = true;
-                    SteamVRFade.View(Color.black, 0.2f);
+                    //SteamVRFade.View(Color.black, 0.2f);
                 }
             }
             else if (colliders.Count == 0 && collisions.Count == 0)
             {
                 if (inFade)
                 {
+                    MelonLogger.Msg("end fade");
                     inFade = false;
-                    SteamVRFade.View(Color.clear, 0.2f);
+                    //SteamVRFade.View(Color.clear, 0.2f);
                 }
             }
         }

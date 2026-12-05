@@ -56,7 +56,7 @@ namespace HPVR.Gameplay.Patches
             }
 
             Transform camera = SteamVRCamera.instance.transform;
-            canvas.transform.position = camera.position + camera.rotation * Vector3.forward * 1.6f;
+            canvas.transform.position = camera.position + camera.rotation * Vector3.forward * 1.3f;
             canvas.transform.rotation = camera.rotation;
         }
     }

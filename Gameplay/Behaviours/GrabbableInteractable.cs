@@ -61,43 +61,7 @@ namespace HPVR.Gameplay.Behaviours
                 // only attach if not chosen via the laser, or at a very small distance
                 if (hand.IsHoveredByHand)
                 {
-                    //MelonLogger.Msg("yes");
-                    // Call this to continue receiving HandHoverUpdate messages,
-                    // and prevent the hand from hovering over anything else
-                    hand.HoverLock(interactable);
-
-                    // Attach this object to the hand
-                    hand.AttachObject(gameObject, startingGrabType, attachmentFlags);
-
-                    //set item to currently holding
-                    if (item is not null && IKInteraction.Singleton is not null)
-                    {
-                        //dont work? item name is here, but we dont get a trigger from anyone
-
-                        MelonLogger.Msg("currently holding " + item.DisplayName);
-                        IKInteraction.Singleton._interaction = item.interaction;
-                        IKInteraction.Singleton._CurrentlyHolding_k__BackingField = item;
-                        IKInteraction.Singleton.CurrentlyHolding = item;
-                        IKInteraction.Singleton._grabbed = false;
-                        IKInteraction.Singleton.IsGrabbing = true;
-                        IKInteraction.Singleton._throwTarget = item.gameObject;
-                        item.isHeldNow = true;
-                        PlayerCharacter.Player.OnItemGrabbed();
-                        item.OnPlayerGrabbed();
-                        IKInteraction.Singleton.OnPlayerTook(item);
-                        if (hand.handType == SteamVRInputSources.LeftHand)
-                        {
-                            item.leftHandAttached = true;
-                        }
-                        else
-                        {
-                            item.rightHandAttached = true;
-                        }
-                    }
-                    if (rigidbody is not null)
-                    {
-                        rigidbody.useGravity = true;
-                    }
+                    AttachItemToHand(hand, startingGrabType);
                 }
                 else
                 {
@@ -107,6 +71,47 @@ namespace HPVR.Gameplay.Behaviours
             else
             {
                 TryEndGrab(hand);
+            }
+        }
+
+        public void AttachItemToHand(Hand hand, GrabTypes startingGrabType)
+        {
+            //MelonLogger.Msg("yes");
+            // Call this to continue receiving HandHoverUpdate messages,
+            // and prevent the hand from hovering over anything else
+            hand.HoverLock(interactable);
+
+            // Attach this object to the hand
+            hand.AttachObject(gameObject, startingGrabType, attachmentFlags);
+
+            //set item to currently holding
+            if (item is not null && IKInteraction.Singleton is not null)
+            {
+                //dont work? item name is here, but we dont get a trigger from anyone
+
+                MelonLogger.Msg("currently holding " + item.DisplayName);
+                IKInteraction.Singleton._interaction = item.interaction;
+                IKInteraction.Singleton._CurrentlyHolding_k__BackingField = item;
+                IKInteraction.Singleton.CurrentlyHolding = item;
+                IKInteraction.Singleton._grabbed = false;
+                IKInteraction.Singleton.IsGrabbing = true;
+                IKInteraction.Singleton._throwTarget = item.gameObject;
+                item.isHeldNow = true;
+                PlayerCharacter.Player.OnItemGrabbed();
+                item.OnPlayerGrabbed();
+                IKInteraction.Singleton.OnPlayerTook(item);
+                if (hand.handType == SteamVRInputSources.LeftHand)
+                {
+                    item.leftHandAttached = true;
+                }
+                else
+                {
+                    item.rightHandAttached = true;
+                }
+            }
+            if (rigidbody is not null)
+            {
+                rigidbody.useGravity = true;
             }
         }
 

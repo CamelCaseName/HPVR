@@ -91,12 +91,9 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ////////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
-        ////////todo make inventory placed in world and not bound to player head so you can grab items from it. place in reach of hands, and if used on pointer teleport to hand
-        ////////fix player head visible
-        //fix headset fade. called but nothing happens
+        /////todo use fists to hit people, depending on speed and if fully made a fist
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo turn off cutscene movement in game main, but keep the teleporting and rotation setting in x and z (cinemachien shots on a timeline track, default setup)
-        //todo use fists to hit people, depending on speed and if fully made a fist
         //todo use headset movement in POV sex
         //todo use hand movement to masturbate
         //todo (later) add support for the tablet
@@ -687,11 +684,11 @@ namespace HPVR
             var vriklHand = Object.Instantiate(PlayerCharacter.Player.lHand);
             vriklHand.parent = Player.instance.leftHand.GetComponent<HandPhysics>().handCollider.transform;
             vriklHand.localRotation = Quaternion.Euler(325, 0, 72);
-            vriklHand.localPosition = new(0, 0.09f, 0.92f);
+            vriklHand.localPosition = new(0, 0.09f, 0.092f);
             var vrikrHand = Object.Instantiate(PlayerCharacter.Player.rHand);
             vrikrHand.parent = Player.instance.rightHand.GetComponent<HandPhysics>().handCollider.transform;
             vrikrHand.localRotation = Quaternion.Euler(325, 0, 275);
-            vrikrHand.localPosition = new(0, 0.09f, 0.92f);
+            vrikrHand.localPosition = new(0, 0.09f, 0.092f);
             var vrikneck = Object.Instantiate(PlayerCharacter.Player.Head);
             vrikneck.parent = Player.instance.hmdTransform;
             vrikneck.localRotation = Quaternion.Euler(0, 0, 0);
@@ -975,8 +972,8 @@ namespace HPVR
             }
 
             PlayerCharacter.Player.SetPlayerHeadAndEyesVisible(false);
-            PlayerCharacter.Player.HeadMesh.SetActive(false);
-            PlayerCharacter.Player.HeadMesh.SetActive(false);
+            //PlayerCharacter.Player.HeadMesh.SetActive(false);
+            //PlayerCharacter.Player.HeadMesh.SetActive(false);
 
             Player.instance.transform.rotation = Quaternion.Euler(0, 180, 0);//Quaternion.AngleAxis(180, Vector3.up);
             Player.instance.transform.position = new(0.65f, 0, 3.55f);
@@ -1033,7 +1030,6 @@ namespace HPVR
             }));
 
             //check scene
-            //todo find good hook
             CutSceneManager.add_OnTryPlayCutscene(new Action<bool>((b) =>
             {
                 PrintSceneValues();
@@ -1062,7 +1058,7 @@ namespace HPVR
                 {
                     MelonLogger.Msg("track " + i++);
                     MelonLogger.Msg("track name: " + track.streamName);
-                    if (track.GetIl2CppType() == Il2CppType.Of<CinemachineTrack>())
+                    if (track.sourceObject.GetIl2CppType() == Il2CppType.Of<CinemachineTrack>())
                     {
                         foreach (var clip in track.sourceObject.Cast<CinemachineTrack>().clips)
                         {
@@ -1083,7 +1079,7 @@ namespace HPVR
                     }
                     else
                     {
-                        MelonLogger.Msg("not cinemachine track but: " + track.GetIl2CppType().Name);
+                        MelonLogger.Msg("not cinemachine track but: " + track.sourceObject.GetIl2CppType().Name);
                     }
                 }
             }

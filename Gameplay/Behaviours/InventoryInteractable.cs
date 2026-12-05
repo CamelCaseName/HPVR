@@ -3,6 +3,7 @@ using Il2CppEekCharacterEngine;
 using Il2CppEekCharacterEngine.Interaction;
 using MelonLoader;
 using UnityEngine;
+using Valve.VR;
 using Valve.VR.InteractionSystem;
 
 namespace HPVR.Gameplay.Behaviours
@@ -68,7 +69,7 @@ namespace HPVR.Gameplay.Behaviours
             if (hand.grabGripAction is not null && hand.grabGripAction.stateDown)
             {
                 InteractiveItem item = ItemManager.GetItemByGameObjectName(gameObject.name);
-                MelonLogger.Msg("trying to grab " + item.name + " from inventory");
+                //MelonLogger.Msg("trying to grab " + item.name + " from inventory");
                 var grab = item.GetComponent<GrabbableInteractable>();
                 if (grab is null)
                 {
@@ -81,11 +82,18 @@ namespace HPVR.Gameplay.Behaviours
                     item.gameObject.SetActive(true);
                     item.Discard();
                     IKInteraction.IKInteractionClosingInventory.Invoke();
-                    MelonLogger.Msg("set pos");
+                    //MelonLogger.Msg("set pos");
                     item.transform.position = hand.objectAttachmentPoint.position;
-                    
-                    //item.GetComponent<GrabbableInteractable>().
-                    //item.transform.position = hand.objectAttachmentPoint.position + item.CarryPositionOffset;
+
+                    //either add to hand or let it fall down if we are no longer holding the grab button
+                    if (SteamVRActions.hpvr_Grab.GetState(hand.handType))
+                    {
+                        grab.AttachItemToHand(hand, GrabTypes.Grip);
+                    }
+                    else
+                    {
+                        item.rigidBody.useGravity = true;
+                    }
                 }
             }
         }
