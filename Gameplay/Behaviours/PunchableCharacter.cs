@@ -42,6 +42,7 @@ namespace HPVR.Gameplay.Behaviours
             //fist made && combat active
             if (PlayerCharacter.Player.Combat.InCombat && hand.grabGripAction.state && hand.GetTrackedObjectVelocity().sqrMagnitude > 1.5f)
             {
+                //fix we arrive here, need to check game log no damage yet
                 MelonLogger.Msg("hit " + npc.name + "with the fist");
                 //maybe just deduct health here and fuck it
                 npc.Combat.CombatActive = true;
@@ -52,10 +53,10 @@ namespace HPVR.Gameplay.Behaviours
                 npc.Combat._playerAttackOnsetCrossHairNPC = npc;
                 npc.SendEvent((int)CEvents.TakeDamage, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
             }
-            else if (hand.grabGripAction.state)
-            {
-                MelonLogger.Msg("hand speed: " + hand.GetTrackedObjectVelocity().sqrMagnitude);
-            }
+            //else if (hand.grabGripAction.state)
+            //{
+            //    MelonLogger.Msg("hand speed: " + hand.GetTrackedObjectVelocity().sqrMagnitude);
+            //}
         }
 
         //-------------------------------------------------

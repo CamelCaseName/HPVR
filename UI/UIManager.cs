@@ -121,9 +121,9 @@ namespace HPVR.UI
                                 {
                                     for (int i = 0; i < canvas.transform.childCount; i++)
                                     {
-                                        canvas.transform.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
-                                        canvas.transform.GetChild(i).localScale = new(5, 5, 5);
-                                        canvas.transform.GetChild(i).localEulerAngles = new(-20, 0, 0);
+                                        //canvas.transform.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
+                                        //canvas.transform.GetChild(i).localScale = new(5, 5, 5);
+                                        //canvas.transform.GetChild(i).localEulerAngles = new(-20, 0, 0);
                                     }
                                     canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
                                 }

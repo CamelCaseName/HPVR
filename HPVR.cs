@@ -35,43 +35,41 @@ namespace HPVR
         public bool inGameMain = false;
         public bool inLoadingScreen;
         public bool inMainMenu = false;
+        public Vector3 leftHandFingerRotation = new(0, 25, 60);
+        public Vector3 leftHandThumbRotation = new(40, -40, 10);
         public Transform? playerChar;
+        public Vector3 rightHandFingerRotation = new(0, -20, -60);
+        public Vector3 rightHandThumbRotation = new(40, 40, -10);
+        public VRIK? vrik;
+        private static List<Tuple<double, double, Transform>> cutsceneCameras = new();
+        private static bool justStarted;
+        private static double PlayerCutsceneStartedAt = 0;
+        private static Vector3 PlayerCutsceneStartedPos = default;
+        private static Vector3 PlayerCutsceneStartedRot = default;
+        private static bool PlayerInCutScene = false;
         private static bool shownLoadingScreenInfo = false;
+        //todo (later) turn into option
+        private readonly int AA = 2;
+
         private readonly List<BoxCollider> colliders = new(5);
         readonly int II = LayerMask.NameToLayer("InteractiveItems");
         readonly int IIHighlighted = LayerMask.NameToLayer("InteractiveItemsHighlighted");
         private readonly List<InteractiveItem> Items = new();
         private readonly List<NonPlayerCharacter> NPCs = new();
-        private Canvas? Dialogue;
-        private bool DialogueVisible = false;
-        private Canvas? interactionCanvas;
-        private CharacterBase? DialogueSpeaker = null;
-
-        private bool updatedCameraCull = false;
         private bool createdPlayerHandTargets;
-        private Transform? LeftHandOpen;
-        private Transform? RightHandOpen;
-        private Transform? LeftHandRootBone;
-        private Transform? RightHandRootBone;
-        public VRIK? vrik;
-        public Vector3 leftHandFingerRotation = new(0, 25, 60);
-        public Vector3 rightHandFingerRotation = new(0, -20, -60);
-        public Vector3 leftHandThumbRotation = new(40, -40, 10);
-        public Vector3 rightHandThumbRotation = new(40, 40, -10);
+        private Canvas? Dialogue;
+        private CharacterBase? DialogueSpeaker = null;
+        private bool DialogueVisible = false;
         private bool GameMainLateStarted = false;
-        private bool setUpLateStartHook = false;
-        private static bool PlayerInCutScene = false;
-        private static double PlayerCutsceneStartedAt = 0;
-        private static Vector3 PlayerCutsceneStartedPos = default;
-        private static Vector3 PlayerCutsceneStartedRot = default;
-        private static List<Tuple<double, double, Transform>> cutsceneCameras = new();
-
-        //todo (later) turn into option
-        private readonly int AA = 2; // 0 = none, 1 = fxaa, 2 = smaa
-
+        private Canvas? interactionCanvas;
+        private Transform? LeftHandOpen;
+        private Transform? LeftHandRootBone;
         private float PlayerModelheight = 0;
-        private static bool justStarted;
-
+        private Transform? RightHandOpen;
+        private Transform? RightHandRootBone;
+        private bool setUpLateStartHook = false;
+        private bool updatedCameraCull = false;
+        // 0 = none, 1 = fxaa, 2 = smaa
         static HPVR()
         {
             //MelonLogger.Msg("Static init");
@@ -97,7 +95,6 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ////////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
-        /////todo use fists to hit people, depending on speed and if fully made a fist
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo use headset movement in POV sex
         //todo use hand movement to masturbate
@@ -111,6 +108,12 @@ namespace HPVR
         //todo (later) add teleportation, maybe steamvrs teleportation component (involved)
         //todo (later) add compatibility for headset + xbox controller
         //todo (later) add support for compubrah button
+
+        public static void EarlyUpdate()
+        {
+            VRSystem.Update();
+            UIManager.Update();
+        }
 
         public override void OnInitializeMelon()
         {
@@ -134,6 +137,14 @@ namespace HPVR
             Il2CppHelper.CreateAndSaveToPath(folderPath, "fsrshaders.fsrshaders", ".manifest", "fsrshaders");
 
             UnityHooks.EarlyUpdate += EarlyUpdate;
+        }
+
+        public override void OnLateUpdate()
+        {
+            if (inGameMain && GameMainLateStarted && PlayerCharacter.Player is not null && Player.instance.leftHand is not null && Player.instance.rightHand is not null && createdPlayerHandTargets)
+            {
+                UpdatePlayerHandFingerRotation();
+            }
         }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
@@ -279,64 +290,6 @@ namespace HPVR
             MelonLogger.Msg("[HPVR] scene preparation done for " + sceneName);
         }
 
-        private void SetUpGraphicsSettings()
-        {
-            GraphicsController.Singleton.Toggle();
-            GraphicsController.Singleton.AntiAliasing.Set(1);
-            GraphicsController.Singleton.AmbientOcclusionQuality.Set(0);
-            GraphicsController.Singleton.Bloom.Set(false);
-            GraphicsController.Singleton.MotionBlur.Set(false);
-            GraphicsController.Singleton.ScreenSpaceReflections.Set(false);
-            GraphicsController.Singleton.VolumetricFogQuality.Set(0);
-            GraphicsController.Singleton.ShadowQuality.Set(1);
-            GraphicsController.Singleton.AntiAliasing.Set(AA);
-            GraphicsController.Singleton.NVIDIADLSS.Set(0);
-
-            GraphicsController.Singleton.ApplySettings(true);
-            GraphicsController.Singleton.transform.FindDeepChild("Apply").GetComponent<Button>().onClick.Invoke();
-            if (GraphicsController.Singleton.IsShowing)
-            {
-                GraphicsController.Singleton.Toggle();
-            }
-        }
-
-        private static void SetUpPostProcessing()
-        {
-            var volume = GameMenu.Singleton._globalVolume.GetComponent<Volume>().profile;
-            foreach (var vol in volume.components)
-            {
-                if (vol.GetIl2CppType() == Il2CppType.Of<ScreenSpaceAmbientOcclusion>())
-                {
-                    vol.active = false;
-                }
-                else
-                    if (vol.GetIl2CppType() == Il2CppType.Of<ScreenSpaceReflection>())
-                    {
-                        vol.active = false;
-                    }
-                if (vol.GetIl2CppType() == Il2CppType.Of<Bloom>())
-                {
-                    vol.active = false;
-                }
-                if (vol.GetIl2CppType() == Il2CppType.Of<ChromaticAberration>())
-                {
-                    vol.active = false;
-                }
-                if (vol.GetIl2CppType() == Il2CppType.Of<FilmGrain>())
-                {
-                    vol.active = false;
-                }
-                if (vol.GetIl2CppType() == Il2CppType.Of<MotionBlur>())
-                {
-                    vol.active = false;
-                }
-                if (vol.GetIl2CppType() == Il2CppType.Of<LensDistortion>())
-                {
-                    vol.active = false;
-                }
-            }
-        }
-
         public override void OnUpdate()
         {
             if (SteamVRCamera.instance?.transform is null)
@@ -347,6 +300,8 @@ namespace HPVR
             if (inGameMain)
             {
                 UpdateHPPlayerPositiion();
+                //update position during cutscene
+                UpdatePositionDuringCutscene();
                 if (!updatedCameraCull)
                 {
                     UpdateCameraCulling();
@@ -384,119 +339,6 @@ namespace HPVR
             else if (inMainMenu)
             {
                 //MelonLogger.Msg($"Zigga hmd {VRSystem.VrCamPosition.x}|{VRSystem.VrCamPosition.y}|{VRSystem.VrCamPosition.z}  {VRSystem.VrCamRotation.x}|{VRSystem.VrCamRotation.y}|{VRSystem.VrCamRotation.z}");
-            }
-        }
-
-        private void UpdatePlayerHandFingerRotation()
-        {
-            if (LeftHandOpen is null || LeftHandRootBone is null)
-            {
-                return;
-            }
-            if (RightHandOpen is null || RightHandRootBone is null)
-            {
-                return;
-            }
-
-            /*player hand bone structure:
-            lhand
-            0-lCarpal1
-              0-lindex1
-                0-lindex2
-                 0-lindex3
-              1-lmid1
-                0-lmid2
-                  0-lmid3
-            1-lCarpal2
-              0-pinky1
-                0-pinky2
-                 0-pinky3
-              1-ring1
-                0-ring2
-                  0-ring3
-            2-lThumb1
-              0-lThumb2
-                0-lThumb3
-            Player.instance.leftHand.skeleton.fingerCurls*/
-
-            //rthumb1.rotation = default rot * Player.instance.leftHand.skeleton.thumbCurl;
-            Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float> leftCurls;
-            if (Player.instance.leftHand.skeleton is not null)
-            {
-                leftCurls = Player.instance.leftHand.skeleton.fingerCurls;
-            }
-            else
-            {
-                //MelonLogger.Msg("we have no skeleton for the left");
-                leftCurls = new(new float[] {
-                    (SteamVRActions.hpvr_Move.delta != Vector2.zero || SteamVRActions.hpvr_GameMenu.GetState(SteamVRInputSources.LeftHand) || SteamVRActions.hpvr_Pee.state || SteamVRActions.hpvr_Masturbate.state ) ? 1 : 0,
-                    SteamVRActions.hpvr_InteractUI.GetState(SteamVRInputSources.LeftHand) ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.state ? 1 : 0 });
-            }
-            LeftHandRootBone.GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[1]));
-            LeftHandRootBone.GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[1]));
-            LeftHandRootBone.GetChild(0).GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[1]));
-            LeftHandRootBone.GetChild(0).GetChild(1).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(1).localEulerAngles + (leftHandFingerRotation * leftCurls[2]));
-            LeftHandRootBone.GetChild(0).GetChild(1).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(1).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[2]));
-            LeftHandRootBone.GetChild(0).GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(1).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[2]));
-            LeftHandRootBone.GetChild(1).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[4]));
-            LeftHandRootBone.GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[4]));
-            LeftHandRootBone.GetChild(1).GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[4]));
-            LeftHandRootBone.GetChild(1).GetChild(1).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(1).localEulerAngles + (leftHandFingerRotation * leftCurls[3]));
-            LeftHandRootBone.GetChild(1).GetChild(1).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(1).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[3]));
-            LeftHandRootBone.GetChild(1).GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(1).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[3]));
-            LeftHandRootBone.GetChild(2).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(2).localEulerAngles + (leftHandThumbRotation * leftCurls[0]));
-            LeftHandRootBone.GetChild(2).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(2).GetChild(0).localEulerAngles + (leftHandThumbRotation * leftCurls[0]));
-            LeftHandRootBone.GetChild(2).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(2).GetChild(0).GetChild(0).localEulerAngles + (leftHandThumbRotation * leftCurls[0]));
-
-            Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float> rightCurls;
-            if (Player.instance.rightHand.skeleton is not null)
-            {
-                rightCurls = Player.instance.rightHand.skeleton.fingerCurls;
-            }
-            else
-            {
-                //MelonLogger.Msg("we have no skeleton for the rgith");
-                rightCurls = new(new float[] {
-                    (SteamVRActions.hpvr_Flash.state ||SteamVRActions.hpvr_SnapTurnLeft.state ||SteamVRActions.hpvr_SnapTurnRight.state ||SteamVRActions.hpvr_UI_Radial.state ||SteamVRActions.hpvr_Self_Radial.state ||
-                    SteamVRActions.hpvr_GameMenu.GetState(SteamVRInputSources.RightHand) || SteamVRActions.hpvr_Combat.state || SteamVRActions.hpvr_Inventory.state ) ? 1 : 0,
-                    SteamVRActions.hpvr_InteractUI.GetState(SteamVRInputSources.RightHand) ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
-                    SteamVRActions.hpvr_Grab.state ? 1 : 0 });
-            }
-            RightHandRootBone.GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[1]));
-            RightHandRootBone.GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[1]));
-            RightHandRootBone.GetChild(0).GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[1]));
-            RightHandRootBone.GetChild(0).GetChild(1).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).localEulerAngles + (rightHandFingerRotation * rightCurls[2]));
-            RightHandRootBone.GetChild(0).GetChild(1).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[2]));
-            RightHandRootBone.GetChild(0).GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[2]));
-            RightHandRootBone.GetChild(1).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[4]));
-            RightHandRootBone.GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[4]));
-            RightHandRootBone.GetChild(1).GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[4]));
-            RightHandRootBone.GetChild(1).GetChild(1).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).localEulerAngles + (rightHandFingerRotation * rightCurls[3]));
-            RightHandRootBone.GetChild(1).GetChild(1).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[3]));
-            RightHandRootBone.GetChild(1).GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[3]));
-            RightHandRootBone.GetChild(2).localRotation = Quaternion.Euler(RightHandOpen.GetChild(2).localEulerAngles + (rightHandThumbRotation * rightCurls[0]));
-            RightHandRootBone.GetChild(2).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(2).GetChild(0).localEulerAngles + (rightHandThumbRotation * rightCurls[0]));
-            RightHandRootBone.GetChild(2).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(2).GetChild(0).GetChild(0).localEulerAngles + (rightHandThumbRotation * rightCurls[0]));
-        }
-
-        public static void EarlyUpdate()
-        {
-#if !VR_DISABLED
-            VRSystem.Update();
-            UIManager.Update();
-#endif
-        }
-
-        public override void OnLateUpdate()
-        {
-            if (inGameMain && GameMainLateStarted && PlayerCharacter.Player is not null && Player.instance.leftHand is not null && Player.instance.rightHand is not null && createdPlayerHandTargets)
-            {
-                UpdatePlayerHandFingerRotation();
             }
         }
 
@@ -557,19 +399,98 @@ namespace HPVR
             }
         }
 
-        private void ScalePlayerToHMDHeight()
+        static void PrintSceneValues()
         {
-            if (vrik is null)
+            var Director = CutSceneManager.CurrentPlayerScene?.TimeLine;
+            if (Director is not null && Director.state == PlayState.Playing && !justStarted)
             {
-                return;
+                MelonLogger.Msg("cutscene: " + Director.name);
+                justStarted = true;
+                var tracks = Il2CppSystem.IO.MonoLinqHelper.ToArray(Director.playableAsset.outputs);
+                int i = 0;
+                int j = 0;
+
+                foreach (var track in tracks)
+                {
+                    MelonLogger.Msg("track " + i++);
+                    MelonLogger.Msg("track name: " + track.streamName);
+                    //doubles as a null check :D
+                    if (track.sourceObject?.GetIl2CppType() == Il2CppType.Of<CinemachineTrack>())
+                    {
+                        cutsceneCameras.Clear();
+                        CinemachineTrack cinemachineTrack = track.sourceObject.Cast<CinemachineTrack>();
+                        foreach (var clip in cinemachineTrack.clips)
+                        {
+                            MelonLogger.Msg("clip " + j++);
+                            MelonLogger.Msg("clip name: " + clip);
+                            //MelonLogger.Msg("c..." + clip.asset);
+                            if (clip.asset.GetIl2CppType() == Il2CppType.Of<CinemachineShot>())
+                            {
+                                var shot = clip.asset.Cast<CinemachineShot>();
+                                MelonLogger.Msg("Shot playing at:" + clip.start + " for " + clip.duration + (clip.hasBlendIn ? "s and blend in: " + clip.blendInDuration : "") + (clip.hasBlendOut ? "s and out: " + clip.blendOutDuration : "") + "s");
+                                var cam = Director.GetReferenceValue(shot.VirtualCamera.exposedName, out _).Cast<CinemachineVirtualCameraBase>();
+                                MelonLogger.Msg("O--- " + cam.name + " - " + cam.transform.position + " - " + cam.transform.eulerAngles);
+                                //todo while a cutscene is playing, disable the cinemachine? or cinemachine track, then warp the player such that the headset points to where you are looking. 
+                                //and as the virtual cameras are animated, we jump to them the first time they are called, or when the movement difference is above a certain value (eg it jumped)
+                                //this should fix cutscenes.
+                                cutsceneCameras.Add(new(clip.start, clip.end, cam.transform));
+                            }
+                        }
+                        MelonLogger.Msg("Disabling track");
+                        cinemachineTrack.muted = true;
+                        PlayerInCutScene = true;
+                        PlayerCutsceneStartedAt = Time.timeSinceLevelLoadAsDouble;
+                        PlayerCutsceneStartedPos = Player.instance.transform.position;
+                        PlayerCutsceneStartedRot = Player.instance.transform.eulerAngles;
+                    }
+                    else
+                    {
+                        MelonLogger.Msg("not cinemachine track but: " + (track.sourceObject?.GetIl2CppType().Name ?? "null"));
+                    }
+                }
+                MelonLogger.Msg("Cutscene with player started");
             }
-            //float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
-            //if (sizeF > 0.99f && sizeF < 1.01f)
-            //{
-            float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (PlayerModelheight - vrik.references.root.position.y);
-            //MelonLogger.Msg("playermodel " + PlayerModelheight);
-            //}
-            PlayerCharacter.Player.SetDefaultScaleImmediately(sizeF);
+            if (Director?.state == PlayState.Paused)
+            {
+                justStarted = false;
+            }
+        }
+
+        private static void SetUpPostProcessing()
+        {
+            var volume = GameMenu.Singleton._globalVolume.GetComponent<Volume>().profile;
+            foreach (var vol in volume.components)
+            {
+                if (vol.GetIl2CppType() == Il2CppType.Of<ScreenSpaceAmbientOcclusion>())
+                {
+                    vol.active = false;
+                }
+                else
+                    if (vol.GetIl2CppType() == Il2CppType.Of<ScreenSpaceReflection>())
+                    {
+                        vol.active = false;
+                    }
+                if (vol.GetIl2CppType() == Il2CppType.Of<Bloom>())
+                {
+                    vol.active = false;
+                }
+                if (vol.GetIl2CppType() == Il2CppType.Of<ChromaticAberration>())
+                {
+                    vol.active = false;
+                }
+                if (vol.GetIl2CppType() == Il2CppType.Of<FilmGrain>())
+                {
+                    vol.active = false;
+                }
+                if (vol.GetIl2CppType() == Il2CppType.Of<MotionBlur>())
+                {
+                    vol.active = false;
+                }
+                if (vol.GetIl2CppType() == Il2CppType.Of<LensDistortion>())
+                {
+                    vol.active = false;
+                }
+            }
         }
 
         private static void TryEndDisclaimerScreen()
@@ -656,8 +577,23 @@ namespace HPVR
                 PlayerCharacter.Player.IsCrouching = false;
             }
             //MelonLogger.Msg($"{PlayerCharacter.Player.transform.position.x} {PlayerCharacter.Player.transform.position.y} {PlayerCharacter.Player.transform.position.z}");
+        }
 
-            //update position during cutscene
+        private static void UpdateNarratorMessage()
+        {
+            if (!NarratorManager.Singleton.IsShowing)
+            {
+                return;
+            }
+            else if (VRSystem.HandInputActive)
+            {
+                NarratorManager.Singleton.Toggle();
+                VRSystem.ShowChar();
+            }
+        }
+
+        private static void UpdatePositionDuringCutscene()
+        {
             if (PlayerInCutScene)
             {
                 double elapsed = Time.timeSinceLevelLoadAsDouble - PlayerCutsceneStartedAt;
@@ -694,19 +630,6 @@ namespace HPVR
             }
         }
 
-        private static void UpdateNarratorMessage()
-        {
-            if (!NarratorManager.Singleton.IsShowing)
-            {
-                return;
-            }
-            else if (VRSystem.HandInputActive)
-            {
-                NarratorManager.Singleton.Toggle();
-                VRSystem.ShowChar();
-            }
-        }
-
         private void CheckAndBindPlayerHandsToVRHands()
         {
             if (!createdPlayerHandTargets)
@@ -715,6 +638,62 @@ namespace HPVR
                 CreatePlayerHandIKTargets();
                 createdPlayerHandTargets = true;
                 ScalePlayerToHMDHeight();
+            }
+        }
+
+        private void CreateMainMenuBoundary()
+        {
+            colliders.Clear();
+            GameObject floor = GameObject.Find("Floor");
+            Material m = new(floor.GetComponent<MeshRenderer>().material);
+
+            floor.layer = LayerMask.NameToLayer("Ground");
+            floor.AddComponent<BoxCollider>().includeLayers = LayerMask.GetMask("Walls", "Ground", "Ragdolls", "InteractiveItems");
+
+            //set up colliders around the menu area so we cannot fall off
+            var border1 = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            border1.layer = LayerMask.NameToLayer("Walls");
+            border1.GetComponent<MeshRenderer>().material = m;
+            border1.transform.position = new Vector3(5, 5.5f, -8);
+            border1.transform.localScale = new Vector3(1, 12, 20);
+            border1.name = "HPVR collider right";
+            var border2 = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            border2.layer = LayerMask.NameToLayer("Walls");
+            border2.GetComponent<MeshRenderer>().material = m;
+            border2.transform.position = new Vector3(-6, 5.5f, -8);
+            border2.transform.localScale = new Vector3(1, 12, 20);
+            border2.name = "HPVR collider left";
+            var border3 = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            border3.layer = LayerMask.NameToLayer("Walls");
+            border3.GetComponent<MeshRenderer>().material = m;
+            border3.transform.position = new Vector3(0, 5.5f, -14.5f);
+            border3.transform.localScale = new Vector3(12, 12, 1);
+            border3.name = "HPVR collider back";
+            var border4 = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            border4.layer = LayerMask.NameToLayer("Walls");
+            border4.GetComponent<MeshRenderer>().material = m;
+            border4.transform.position = new Vector3(0, 5.5f, -1);
+            border4.transform.localScale = new Vector3(12, 12, 1);
+            border4.name = "HPVR collider front";
+            var border5 = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            border5.layer = LayerMask.NameToLayer("Walls");
+            border5.GetComponent<MeshRenderer>().material = m;
+            border5.transform.position = new Vector3(-0.5f, 11, -8);
+            border5.transform.localScale = new Vector3(14, 1, 20);
+            border5.name = "HPVR collider top";
+            var Container = new GameObject("HPVR Collider container");
+            border1.transform.parent = Container.transform;
+            border2.transform.parent = Container.transform;
+            border3.transform.parent = Container.transform;
+            border4.transform.parent = Container.transform;
+            border5.transform.parent = Container.transform;
+            colliders.Add(border1.GetComponent<BoxCollider>());
+            colliders.Add(border2.GetComponent<BoxCollider>());
+            colliders.Add(border3.GetComponent<BoxCollider>());
+            colliders.Add(border4.GetComponent<BoxCollider>());
+            foreach (var col in colliders)
+            {
+                col.includeLayers = LayerMask.GetMask("Walls", "Ground", "Ragdolls", "InteractiveItems");
             }
         }
 
@@ -736,7 +715,7 @@ namespace HPVR
             vrikneck.parent = Player.instance.hmdTransform;
             vrikneck.localRotation = Quaternion.Euler(0, 0, 0);
             vrikneck.localPosition = new(0, -0.05f, -0.12f);
-            PlayerModelheight = PlayerCharacter.Player.Gender == Genders.Female ? 1.65f : 1.75f;
+            PlayerModelheight = PlayerCharacter.Player.Gender == Genders.Female ? 1.75f : 1.8f;
             Object.DestroyImmediate(vrikneck.GetChild(6).gameObject);
             Object.DestroyImmediate(vrikneck.GetChild(5).gameObject);
             Object.DestroyImmediate(vrikneck.GetChild(4).gameObject);
@@ -923,62 +902,6 @@ namespace HPVR
             MelonLogger.Msg("Done with all VRIK setup");
         }
 
-        private void CreateMainMenuBoundary()
-        {
-            colliders.Clear();
-            GameObject floor = GameObject.Find("Floor");
-            Material m = new(floor.GetComponent<MeshRenderer>().material);
-
-            floor.layer = LayerMask.NameToLayer("Ground");
-            floor.AddComponent<BoxCollider>().includeLayers = LayerMask.GetMask("Walls", "Ground", "Ragdolls", "InteractiveItems");
-
-            //set up colliders around the menu area so we cannot fall off
-            var border1 = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            border1.layer = LayerMask.NameToLayer("Walls");
-            border1.GetComponent<MeshRenderer>().material = m;
-            border1.transform.position = new Vector3(5, 5.5f, -8);
-            border1.transform.localScale = new Vector3(1, 12, 20);
-            border1.name = "HPVR collider right";
-            var border2 = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            border2.layer = LayerMask.NameToLayer("Walls");
-            border2.GetComponent<MeshRenderer>().material = m;
-            border2.transform.position = new Vector3(-6, 5.5f, -8);
-            border2.transform.localScale = new Vector3(1, 12, 20);
-            border2.name = "HPVR collider left";
-            var border3 = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            border3.layer = LayerMask.NameToLayer("Walls");
-            border3.GetComponent<MeshRenderer>().material = m;
-            border3.transform.position = new Vector3(0, 5.5f, -14.5f);
-            border3.transform.localScale = new Vector3(12, 12, 1);
-            border3.name = "HPVR collider back";
-            var border4 = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            border4.layer = LayerMask.NameToLayer("Walls");
-            border4.GetComponent<MeshRenderer>().material = m;
-            border4.transform.position = new Vector3(0, 5.5f, -1);
-            border4.transform.localScale = new Vector3(12, 12, 1);
-            border4.name = "HPVR collider front";
-            var border5 = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            border5.layer = LayerMask.NameToLayer("Walls");
-            border5.GetComponent<MeshRenderer>().material = m;
-            border5.transform.position = new Vector3(-0.5f, 11, -8);
-            border5.transform.localScale = new Vector3(14, 1, 20);
-            border5.name = "HPVR collider top";
-            var Container = new GameObject("HPVR Collider container");
-            border1.transform.parent = Container.transform;
-            border2.transform.parent = Container.transform;
-            border3.transform.parent = Container.transform;
-            border4.transform.parent = Container.transform;
-            border5.transform.parent = Container.transform;
-            colliders.Add(border1.GetComponent<BoxCollider>());
-            colliders.Add(border2.GetComponent<BoxCollider>());
-            colliders.Add(border3.GetComponent<BoxCollider>());
-            colliders.Add(border4.GetComponent<BoxCollider>());
-            foreach (var col in colliders)
-            {
-                col.includeLayers = LayerMask.GetMask("Walls", "Ground", "Ragdolls", "InteractiveItems");
-            }
-        }
-
         private void GameMainLateStart()
         {
             MelonLogger.Msg("late start");
@@ -1037,15 +960,15 @@ namespace HPVR
 
             MelonLogger.Msg("removing cinemachine");
             var cinemachineBrain = Object.FindObjectOfType<CinemachineBrain>();
-            //cinemachineBrain.enabled = false;
-            Object.DestroyImmediate(cinemachineBrain);
+            cinemachineBrain.enabled = false;
+            //Object.DestroyImmediate(cinemachineBrain);
 
             MelonLogger.Msg("adding height cal button");
             //add button to settings menu for height calibration
             var restart = GameObject.Instantiate(GameMenu.Singleton.Canvas.transform.GetChild(0).GetChild(0).GetChild(2).GetChild(1).gameObject);
             restart.transform.parent = GameMenu.Singleton.Canvas.transform.GetChild(0).GetChild(0).GetChild(2).transform;
             restart.transform.localScale = Vector3.one;
-            restart.transform.localPosition = new(0, -210, 0);
+            restart.transform.localPosition = new(0, -300, 0);
             restart.GetComponentInChildren<Text>().text = "Recalibrate Height";
             Button button = restart.GetComponent<Button>();
             button ??= restart.GetComponentInChildren<Button>();
@@ -1088,68 +1011,19 @@ namespace HPVR
 
         }
 
-        static void PrintSceneValues()
+        private void ScalePlayerToHMDHeight()
         {
-            var Director = CutSceneManager.CurrentPlayerScene?.TimeLine;
-            if (Director is not null && Director.state == PlayState.Playing && !justStarted)
+            if (vrik is null)
             {
-                MelonLogger.Msg("cutscene: " + Director.name);
-                justStarted = true;
-                var tracks = Il2CppSystem.IO.MonoLinqHelper.ToArray(Director.playableAsset.outputs);
-                int i = 0;
-                int j = 0;
-
-                foreach (var track in tracks)
-                {
-                    MelonLogger.Msg("track " + i++);
-                    MelonLogger.Msg("track name: " + track.streamName);
-                    //doubles as a null check :D
-                    if (track.sourceObject?.GetIl2CppType() == Il2CppType.Of<CinemachineTrack>())
-                    {
-                        cutsceneCameras.Clear();
-                        CinemachineTrack cinemachineTrack = track.sourceObject.Cast<CinemachineTrack>();
-                        foreach (var clip in cinemachineTrack.clips)
-                        {
-                            MelonLogger.Msg("clip " + j++);
-                            MelonLogger.Msg("clip name: " + clip);
-                            //MelonLogger.Msg("c..." + clip.asset);
-                            if (clip.asset.GetIl2CppType() == Il2CppType.Of<CinemachineShot>())
-                            {
-                                var shot = clip.asset.Cast<CinemachineShot>();
-                                MelonLogger.Msg("Shot playing at:" + clip.start + " for " + clip.duration + (clip.hasBlendIn ? "s and blend in: " + clip.blendInDuration : "") + (clip.hasBlendOut ? "s and out: " + clip.blendOutDuration : "") + "s");
-                                var cam = Director.GetReferenceValue(shot.VirtualCamera.exposedName, out _).Cast<CinemachineVirtualCameraBase>();
-                                MelonLogger.Msg("O--- " + cam.name + " - " + cam.transform.position + " - " + cam.transform.eulerAngles);
-                                //todo while a cutscene is playing, disable the cinemachine? or cinemachine track, then warp the player such that the headset points to where you are looking. 
-                                //and as the virtual cameras are animated, we jump to them the first time they are called, or when the movement difference is above a certain value (eg it jumped)
-                                //this should fix cutscenes.
-                                cutsceneCameras.Add(new(clip.start, clip.end, cam.transform));
-                            }
-                        }
-                        MelonLogger.Msg("Disabling track");
-                        cinemachineTrack.muted = true;
-                        PlayerInCutScene = true;
-                        PlayerCutsceneStartedAt = Time.timeSinceLevelLoadAsDouble;
-                        PlayerCutsceneStartedPos = Player.instance.transform.position;
-                        PlayerCutsceneStartedRot = Player.instance.transform.eulerAngles;
-                    }
-                    else
-                    {
-                        MelonLogger.Msg("not cinemachine track but: " + (track.sourceObject?.GetIl2CppType().Name ?? "null"));
-                    }
-                }
-                MelonLogger.Msg("Cutscene with player started");
+                return;
             }
-            if (Director?.state == PlayState.Paused)
-            {
-                justStarted = false;
-            }
-        }
-
-        private void UpdateCameraCulling()
-        {
-            SteamVRCamera.instance.camera.cullingMask &= ~LayerMask.GetMask("InvisibleToMainCamera");
-
-            updatedCameraCull = true;
+            //float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
+            //if (sizeF > 0.99f && sizeF < 1.01f)
+            //{
+            float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (PlayerModelheight - vrik.references.root.position.y);
+            //MelonLogger.Msg("playermodel " + PlayerModelheight);
+            //}
+            PlayerCharacter.Player.SetDefaultScaleImmediately(sizeF);
         }
 
         private void SetUpDialogueCanvas()
@@ -1190,6 +1064,27 @@ namespace HPVR
             Dialogue.transform.GetChild(0).localPosition = new Vector3(0, -300, 0);
         }
 
+        private void SetUpGraphicsSettings()
+        {
+            GraphicsController.Singleton.Toggle();
+            GraphicsController.Singleton.AntiAliasing.Set(1);
+            GraphicsController.Singleton.AmbientOcclusionQuality.Set(0);
+            GraphicsController.Singleton.Bloom.Set(false);
+            GraphicsController.Singleton.MotionBlur.Set(false);
+            GraphicsController.Singleton.ScreenSpaceReflections.Set(false);
+            GraphicsController.Singleton.VolumetricFogQuality.Set(0);
+            GraphicsController.Singleton.ShadowQuality.Set(1);
+            GraphicsController.Singleton.AntiAliasing.Set(AA);
+            GraphicsController.Singleton.NVIDIADLSS.Set(0);
+
+            GraphicsController.Singleton.ApplySettings(true);
+            GraphicsController.Singleton.transform.FindDeepChild("Apply").GetComponent<Button>().onClick.Invoke();
+            if (GraphicsController.Singleton.IsShowing)
+            {
+                GraphicsController.Singleton.Toggle();
+            }
+        }
+
         private void SetUpInGameCanvas()
         {
             foreach (var obj in Object.FindObjectsOfTypeAll(Il2CppType.Of<Canvas>()))
@@ -1207,7 +1102,7 @@ namespace HPVR
                         holder.GetChild(1).localPosition = new(245, 220, 0); //image
                         canvas.GetComponent<RectTransform>().sizeDelta = new(1100, 1300);
                         canvas.GetComponent<RectTransform>().pivot = new(0.65f, 0.45f);
-                        canvas.transform.GetChild(0).localPosition = new(-220, 320, 0); //shadow
+                        canvas.transform.GetChild(0).localPosition = new(-220, 290, 0); //shadow
                         goto case "GameOverCanvas";
                     case "BGCUICanvas":
                         canvas.GetComponent<RectTransform>().sizeDelta = new(900, 750);
@@ -1255,11 +1150,12 @@ namespace HPVR
                         }
                         else if (canvas.transform?.parent?.name is "QuestPopup")
                         {
+                            //fix position is good, but quest name is gone
                             canvas.transform.GetChild(0).localPosition = new Vector3(400 + 770, 500, 0);
                             canvas.transform.GetChild(0).localScale = new(2, 2, 2);
-                            canvas.transform.GetChild(0).localEulerAngles = new(-20, 0, 0);
+                            canvas.transform.GetChild(0).localEulerAngles = new(-15, 0, 0);
                             canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
-                            canvas.GetComponent<RectTransform>().pivot = new(0.6f, -0.1f);
+                            canvas.GetComponent<RectTransform>().pivot = new(0f, -0.1f);
                             canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
                             QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localPosition = new Vector3(200 + 770, 500, 0);
                             QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localScale = new(3, 3, 3);
@@ -1366,6 +1262,13 @@ namespace HPVR
             }
         }
 
+        private void UpdateCameraCulling()
+        {
+            SteamVRCamera.instance.camera.cullingMask &= ~LayerMask.GetMask("InvisibleToMainCamera");
+
+            updatedCameraCull = true;
+        }
+
         private void UpdateInteractionCanvas()
         {
             if (interactionCanvas is null)
@@ -1464,7 +1367,7 @@ namespace HPVR
                 if (!NPCs.Contains(npc))
                 {
                     NPCs.Add(npc);
-                    MelonLogger.Msg("adding punchable to " + npc.name);
+                    // MelonLogger.Msg("adding punchable to " + npc.name);
                     if (npc.gameObject.GetComponent<Interactable>() is null)
                     {
                         var inter = npc.gameObject.AddComponent<Interactable>();
@@ -1477,6 +1380,103 @@ namespace HPVR
                     npc.gameObject.AddComponent<PunchableCharacter>();
                 }
             }
+        }
+
+        private void UpdatePlayerHandFingerRotation()
+        {
+            if (LeftHandOpen is null || LeftHandRootBone is null)
+            {
+                return;
+            }
+            if (RightHandOpen is null || RightHandRootBone is null)
+            {
+                return;
+            }
+
+            /*player hand bone structure:
+            lhand
+            0-lCarpal1
+              0-lindex1
+                0-lindex2
+                 0-lindex3
+              1-lmid1
+                0-lmid2
+                  0-lmid3
+            1-lCarpal2
+              0-pinky1
+                0-pinky2
+                 0-pinky3
+              1-ring1
+                0-ring2
+                  0-ring3
+            2-lThumb1
+              0-lThumb2
+                0-lThumb3
+            Player.instance.leftHand.skeleton.fingerCurls*/
+
+            //rthumb1.rotation = default rot * Player.instance.leftHand.skeleton.thumbCurl;
+            Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float> leftCurls;
+            if (Player.instance.leftHand.skeleton is not null)
+            {
+                leftCurls = Player.instance.leftHand.skeleton.fingerCurls;
+            }
+            else
+            {
+                //MelonLogger.Msg("we have no skeleton for the left");
+                leftCurls = new(new float[] {
+                    (SteamVRActions.hpvr_Move.delta != Vector2.zero || SteamVRActions.hpvr_GameMenu.GetState(SteamVRInputSources.LeftHand) || SteamVRActions.hpvr_Pee.state || SteamVRActions.hpvr_Masturbate.state ) ? 1 : 0,
+                    SteamVRActions.hpvr_InteractUI.GetState(SteamVRInputSources.LeftHand) ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0 });
+            }
+            LeftHandRootBone.GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[1]));
+            LeftHandRootBone.GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[1]));
+            LeftHandRootBone.GetChild(0).GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[1]));
+            LeftHandRootBone.GetChild(0).GetChild(1).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(1).localEulerAngles + (leftHandFingerRotation * leftCurls[2]));
+            LeftHandRootBone.GetChild(0).GetChild(1).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(1).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[2]));
+            LeftHandRootBone.GetChild(0).GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(0).GetChild(1).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[2]));
+            LeftHandRootBone.GetChild(1).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[4]));
+            LeftHandRootBone.GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[4]));
+            LeftHandRootBone.GetChild(1).GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[4]));
+            LeftHandRootBone.GetChild(1).GetChild(1).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(1).localEulerAngles + (leftHandFingerRotation * leftCurls[3]));
+            LeftHandRootBone.GetChild(1).GetChild(1).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(1).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[3]));
+            LeftHandRootBone.GetChild(1).GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(1).GetChild(1).GetChild(0).GetChild(0).localEulerAngles + (leftHandFingerRotation * leftCurls[3]));
+            LeftHandRootBone.GetChild(2).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(2).localEulerAngles + (leftHandThumbRotation * leftCurls[0]));
+            LeftHandRootBone.GetChild(2).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(2).GetChild(0).localEulerAngles + (leftHandThumbRotation * leftCurls[0]));
+            LeftHandRootBone.GetChild(2).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(2).GetChild(0).GetChild(0).localEulerAngles + (leftHandThumbRotation * leftCurls[0]));
+
+            Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float> rightCurls;
+            if (Player.instance.rightHand.skeleton is not null)
+            {
+                rightCurls = Player.instance.rightHand.skeleton.fingerCurls;
+            }
+            else
+            {
+                //MelonLogger.Msg("we have no skeleton for the rgith");
+                rightCurls = new(new float[] {
+                    (SteamVRActions.hpvr_Flash.state ||SteamVRActions.hpvr_SnapTurnLeft.state ||SteamVRActions.hpvr_SnapTurnRight.state ||SteamVRActions.hpvr_UI_Radial.state ||SteamVRActions.hpvr_Self_Radial.state ||
+                    SteamVRActions.hpvr_GameMenu.GetState(SteamVRInputSources.RightHand) || SteamVRActions.hpvr_Combat.state || SteamVRActions.hpvr_Inventory.state ) ? 1 : 0,
+                    SteamVRActions.hpvr_InteractUI.GetState(SteamVRInputSources.RightHand) ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0 });
+            }
+            RightHandRootBone.GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[1]));
+            RightHandRootBone.GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[1]));
+            RightHandRootBone.GetChild(0).GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[1]));
+            RightHandRootBone.GetChild(0).GetChild(1).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).localEulerAngles + (rightHandFingerRotation * rightCurls[2]));
+            RightHandRootBone.GetChild(0).GetChild(1).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[2]));
+            RightHandRootBone.GetChild(0).GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[2]));
+            RightHandRootBone.GetChild(1).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[4]));
+            RightHandRootBone.GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[4]));
+            RightHandRootBone.GetChild(1).GetChild(0).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(0).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[4]));
+            RightHandRootBone.GetChild(1).GetChild(1).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).localEulerAngles + (rightHandFingerRotation * rightCurls[3]));
+            RightHandRootBone.GetChild(1).GetChild(1).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[3]));
+            RightHandRootBone.GetChild(1).GetChild(1).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(0).GetChild(1).GetChild(0).GetChild(0).localEulerAngles + (rightHandFingerRotation * rightCurls[3]));
+            RightHandRootBone.GetChild(2).localRotation = Quaternion.Euler(RightHandOpen.GetChild(2).localEulerAngles + (rightHandThumbRotation * rightCurls[0]));
+            RightHandRootBone.GetChild(2).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(2).GetChild(0).localEulerAngles + (rightHandThumbRotation * rightCurls[0]));
+            RightHandRootBone.GetChild(2).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(RightHandOpen.GetChild(2).GetChild(0).GetChild(0).localEulerAngles + (rightHandThumbRotation * rightCurls[0]));
         }
     }
 }

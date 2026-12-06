@@ -39,7 +39,8 @@ namespace HPVR.VR
         private static GameObject vrPlayer = null!;
         private static CapsuleCollider playerBody = null!;
         private static GameObject SteamVRobject = null!;
-        private static readonly bool debug = true;
+        //debug hand text toggle here
+        private static readonly bool debug = false;
 #nullable disable
         private static Hand leftHand;
         private static Hand rightHand;

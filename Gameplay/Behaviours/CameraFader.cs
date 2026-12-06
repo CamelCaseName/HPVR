@@ -15,6 +15,7 @@ namespace HPVR.Gameplay.Behaviours
 
         protected void OnCollisionEnter(Collision other)
         {
+            //not called
             MelonLogger.Msg(other.transform.name + " " + other.transform.gameObject.layer);
             collisions.Add(other);
         }
@@ -30,7 +31,6 @@ namespace HPVR.Gameplay.Behaviours
             {
                 if (!inFade)
                 {
-                    //todo add fade back in, use HP fade as it works :D
                     MelonLogger.Msg("start fade");
                     inFade = true;
                     ScreenFade.Singleton?.FadeIn();

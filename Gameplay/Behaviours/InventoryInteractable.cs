@@ -1,6 +1,5 @@
 ﻿using HPVR.UI;
 using Il2Cpp;
-using Il2CppEekCharacterEngine;
 using Il2CppEekCharacterEngine.Interaction;
 using MelonLoader;
 using UnityEngine;
