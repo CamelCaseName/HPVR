@@ -91,6 +91,12 @@ namespace HPVR.UI
                             SetUpCanvasFrameCount[canvas] = 0;
                             continue;
                         }
+                        if(canvas.sortingOrder != 0)
+                        {
+                            OldCanvasSortOrder[canvas] = canvas.sortingOrder;
+                            canvas.sortingOrder = 0;
+                        }
+
                         //MelonLogger.Msg("canvas " + canvas.name + " sort order: " + OldCanvasSortOrder[canvas]);
                         //move back or forth depending on canvas sort order. max is about 32k
                         canvas.transform.position = SteamVRCamera.instance.transform.position + (SteamVRCamera.instance.transform.rotation * Vector3.forward * (1.6f + (OldCanvasSortOrder[canvas] / 350000)));
@@ -213,6 +219,7 @@ namespace HPVR.UI
                     SetUpCanvasFrameCount[canvas] = 0;
                 }
             }
+            /////////fix seems when the deltatime is stopped, ui collider positions arent updated!!!
             UpdateUIPositions();
 
             //todo sliders are found and they trigger to 0 on click, have to investigate their original unity classes

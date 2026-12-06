@@ -1,8 +1,5 @@
 ﻿using Il2CppEekCharacterEngine;
-using Il2CppEekCharacterEngine.Components;
 using Il2CppEekCharacterEngine.Interaction;
-using Il2CppInterop.Runtime.Injection;
-using Il2CppRootMotion;
 using MelonLoader;
 using UnityEngine;
 using Valve.VR;

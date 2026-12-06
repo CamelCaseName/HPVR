@@ -41,6 +41,7 @@ namespace HPVR
         readonly int II = LayerMask.NameToLayer("InteractiveItems");
         readonly int IIHighlighted = LayerMask.NameToLayer("InteractiveItemsHighlighted");
         private readonly List<InteractiveItem> Items = new();
+        private readonly List<NonPlayerCharacter> NPCs = new();
         private Canvas? Dialogue;
         private bool DialogueVisible = false;
         private Canvas? interactionCanvas;
@@ -59,6 +60,11 @@ namespace HPVR
         public Vector3 rightHandThumbRotation = new(40, 40, -10);
         private bool GameMainLateStarted = false;
         private bool setUpLateStartHook = false;
+        private static bool PlayerInCutScene = false;
+        private static double PlayerCutsceneStartedAt = 0;
+        private static Vector3 PlayerCutsceneStartedPos = default;
+        private static Vector3 PlayerCutsceneStartedRot = default;
+        private static List<Tuple<double, double, Transform>> cutsceneCameras = new();
 
         //todo (later) turn into option
         private readonly int AA = 2; // 0 = none, 1 = fxaa, 2 = smaa
@@ -93,7 +99,6 @@ namespace HPVR
         ////////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
         /////todo use fists to hit people, depending on speed and if fully made a fist
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
-        //todo turn off cutscene movement in game main, but keep the teleporting and rotation setting in x and z (cinemachien shots on a timeline track, default setup)
         //todo use headset movement in POV sex
         //todo use hand movement to masturbate
         //todo (later) add support for the tablet
@@ -205,7 +210,7 @@ namespace HPVR
                 VRSystem.EnableRightCollider();
 
                 Player.instance.transform.rotation = Quaternion.Euler(0, 0, 0);
-                Player.instance.transform.position = new(0.55f, 0, -9f);
+                Player.instance.transform.position = new(0.55f, 0, -10f);
 
                 //stop the camera from lerping towards the looktargets
                 MainMenuCharacterCustomization.Singleton._cameraSpeedMultiplier = 0;
@@ -235,6 +240,7 @@ namespace HPVR
             {
                 var cinemachineBrain = Object.FindObjectOfType<CinemachineBrain>();
                 cinemachineBrain.enabled = false;
+                cinemachineBrain.OnDisable();
 
                 Player.instance.transform.position = new(0, 0, 3);
                 Player.instance.transform.rotation = Quaternion.Euler(0, 180, 0);
@@ -347,6 +353,7 @@ namespace HPVR
                 }
 
                 UpdateInteractiveItems();
+                UpdateNPCs();
 
                 if (interactionCanvas is not null)
                 {
@@ -556,12 +563,12 @@ namespace HPVR
             {
                 return;
             }
-            ////////fix allow going smaller. maybe disable disabkle animator or use prefab for original player head bone height. or save on starting before first call to here
-            float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
-            if (sizeF > 0.99f && sizeF < 1.01f)
-            {
-                sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (PlayerModelheight - vrik.references.root.position.y);
-            }
+            //float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
+            //if (sizeF > 0.99f && sizeF < 1.01f)
+            //{
+            float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (PlayerModelheight - vrik.references.root.position.y);
+            //MelonLogger.Msg("playermodel " + PlayerModelheight);
+            //}
             PlayerCharacter.Player.SetDefaultScaleImmediately(sizeF);
         }
 
@@ -649,6 +656,42 @@ namespace HPVR
                 PlayerCharacter.Player.IsCrouching = false;
             }
             //MelonLogger.Msg($"{PlayerCharacter.Player.transform.position.x} {PlayerCharacter.Player.transform.position.y} {PlayerCharacter.Player.transform.position.z}");
+
+            //update position during cutscene
+            if (PlayerInCutScene)
+            {
+                double elapsed = Time.timeSinceLevelLoadAsDouble - PlayerCutsceneStartedAt;
+                bool camActive = false;
+                VRSystem.Gravity = false;
+                VRSystem.MovementEnabled = false;
+                int lastShot = -1;
+                for (int i = 0; i < cutsceneCameras.Count; i++)
+                {
+                    Tuple<double, double, Transform>? shot = cutsceneCameras[i];
+                    if (elapsed >= shot.Item1 && elapsed < shot.Item2)
+                    {
+                        if (lastShot != i)
+                        {
+                            MelonLogger.Msg("new shot active -> " + i);
+                            MelonLogger.Msg("moving to " + shot.Item3.position);
+                        }
+                        //move player such that the head is where the cam would be, and the angle around the y axis is the same
+                        Player.instance.transform.position = new(shot.Item3.position.x, shot.Item3.position.y - (SteamVRCamera.instance.transform.position.y - Player.instance.transform.position.y), shot.Item3.position.z);
+                        VRSystem.RotatePlayerby(shot.Item3.rotation.y - Player.instance.transform.rotation.y);
+                        camActive = true;
+                    }
+                }
+                //no cutscene active no more, restore control
+                if (!camActive)
+                {
+                    MelonLogger.Msg("scene ended, restoring player");
+                    PlayerInCutScene = false;
+                    VRSystem.Gravity = true;
+                    VRSystem.MovementEnabled = true;
+                    Player.instance.transform.position = PlayerCutsceneStartedPos;
+                    VRSystem.RotatePlayerby(PlayerCutsceneStartedRot.y);
+                }
+            }
         }
 
         private static void UpdateNarratorMessage()
@@ -693,7 +736,7 @@ namespace HPVR
             vrikneck.parent = Player.instance.hmdTransform;
             vrikneck.localRotation = Quaternion.Euler(0, 0, 0);
             vrikneck.localPosition = new(0, -0.05f, -0.12f);
-            PlayerModelheight = vrikneck.position.y;
+            PlayerModelheight = PlayerCharacter.Player.Gender == Genders.Female ? 1.65f : 1.75f;
             Object.DestroyImmediate(vrikneck.GetChild(6).gameObject);
             Object.DestroyImmediate(vrikneck.GetChild(5).gameObject);
             Object.DestroyImmediate(vrikneck.GetChild(4).gameObject);
@@ -943,6 +986,7 @@ namespace HPVR
 
             CreateHouseBoundaryFixes();
             UpdateInteractiveItems();
+            UpdateNPCs();
 
             var mask = LayerMask.GetMask("Default", "UI", "InteractiveItems", "InteractiveItemsHighlighted", "Ragdolls", "Ground", "Walls");
             if (Laser.LeftLaser is not null)
@@ -993,14 +1037,15 @@ namespace HPVR
 
             MelonLogger.Msg("removing cinemachine");
             var cinemachineBrain = Object.FindObjectOfType<CinemachineBrain>();
-            cinemachineBrain.enabled = false;
+            //cinemachineBrain.enabled = false;
+            Object.DestroyImmediate(cinemachineBrain);
 
             MelonLogger.Msg("adding height cal button");
             //add button to settings menu for height calibration
             var restart = GameObject.Instantiate(GameMenu.Singleton.Canvas.transform.GetChild(0).GetChild(0).GetChild(2).GetChild(1).gameObject);
             restart.transform.parent = GameMenu.Singleton.Canvas.transform.GetChild(0).GetChild(0).GetChild(2).transform;
             restart.transform.localScale = Vector3.one;
-            restart.transform.localPosition = new(0, -310, 0);
+            restart.transform.localPosition = new(0, -210, 0);
             restart.GetComponentInChildren<Text>().text = "Recalibrate Height";
             Button button = restart.GetComponent<Button>();
             button ??= restart.GetComponentInChildren<Button>();
@@ -1058,9 +1103,12 @@ namespace HPVR
                 {
                     MelonLogger.Msg("track " + i++);
                     MelonLogger.Msg("track name: " + track.streamName);
-                    if (track.sourceObject.GetIl2CppType() == Il2CppType.Of<CinemachineTrack>())
+                    //doubles as a null check :D
+                    if (track.sourceObject?.GetIl2CppType() == Il2CppType.Of<CinemachineTrack>())
                     {
-                        foreach (var clip in track.sourceObject.Cast<CinemachineTrack>().clips)
+                        cutsceneCameras.Clear();
+                        CinemachineTrack cinemachineTrack = track.sourceObject.Cast<CinemachineTrack>();
+                        foreach (var clip in cinemachineTrack.clips)
                         {
                             MelonLogger.Msg("clip " + j++);
                             MelonLogger.Msg("clip name: " + clip);
@@ -1074,14 +1122,22 @@ namespace HPVR
                                 //todo while a cutscene is playing, disable the cinemachine? or cinemachine track, then warp the player such that the headset points to where you are looking. 
                                 //and as the virtual cameras are animated, we jump to them the first time they are called, or when the movement difference is above a certain value (eg it jumped)
                                 //this should fix cutscenes.
+                                cutsceneCameras.Add(new(clip.start, clip.end, cam.transform));
                             }
                         }
+                        MelonLogger.Msg("Disabling track");
+                        cinemachineTrack.muted = true;
+                        PlayerInCutScene = true;
+                        PlayerCutsceneStartedAt = Time.timeSinceLevelLoadAsDouble;
+                        PlayerCutsceneStartedPos = Player.instance.transform.position;
+                        PlayerCutsceneStartedRot = Player.instance.transform.eulerAngles;
                     }
                     else
                     {
-                        MelonLogger.Msg("not cinemachine track but: " + track.sourceObject.GetIl2CppType().Name);
+                        MelonLogger.Msg("not cinemachine track but: " + (track.sourceObject?.GetIl2CppType().Name ?? "null"));
                     }
                 }
+                MelonLogger.Msg("Cutscene with player started");
             }
             if (Director?.state == PlayState.Paused)
             {
@@ -1151,7 +1207,7 @@ namespace HPVR
                         holder.GetChild(1).localPosition = new(245, 220, 0); //image
                         canvas.GetComponent<RectTransform>().sizeDelta = new(1100, 1300);
                         canvas.GetComponent<RectTransform>().pivot = new(0.65f, 0.45f);
-                        canvas.transform.GetChild(0).localPosition = new(-220, 220, 0); //shadow
+                        canvas.transform.GetChild(0).localPosition = new(-220, 320, 0); //shadow
                         goto case "GameOverCanvas";
                     case "BGCUICanvas":
                         canvas.GetComponent<RectTransform>().sizeDelta = new(900, 750);
@@ -1203,6 +1259,7 @@ namespace HPVR
                             canvas.transform.GetChild(0).localScale = new(2, 2, 2);
                             canvas.transform.GetChild(0).localEulerAngles = new(-20, 0, 0);
                             canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
+                            canvas.GetComponent<RectTransform>().pivot = new(0.6f, -0.1f);
                             canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
                             QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localPosition = new Vector3(200 + 770, 500, 0);
                             QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localScale = new(3, 3, 3);
@@ -1240,6 +1297,7 @@ namespace HPVR
                     case "DialogueCanvas":
                         Dialogue = canvas;
                         Dialogue.transform.localScale *= 1.5f;
+                        canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
                         break;
                     case "RadialMenuCanvas":
                         UIManager.CanvasToIgnore.Add(canvas.name);
@@ -1380,6 +1438,43 @@ namespace HPVR
                             }
                         }
                     }
+                }
+            }
+        }
+
+        private void UpdateNPCs()
+        {
+            if (CharacterManager.Singleton is null)
+            {
+                return;
+            }
+
+            var list = CharacterManager.GetNonPlayerCharacters();
+            if (list.Count == NPCs.Count)
+            {
+                return;
+            }
+
+            foreach (var npc in list)
+            {
+                if (npc is null || npc.gameObject is null)
+                {
+                    continue;
+                }
+                if (!NPCs.Contains(npc))
+                {
+                    NPCs.Add(npc);
+                    MelonLogger.Msg("adding punchable to " + npc.name);
+                    if (npc.gameObject.GetComponent<Interactable>() is null)
+                    {
+                        var inter = npc.gameObject.AddComponent<Interactable>();
+                        inter.highlightOnHover = false;
+                        inter.handFollowTransform = true;
+                        inter.snapAttachEaseInTime = 0.15f;
+                        inter.useHandObjectAttachmentPoint = true;
+                        inter.hideHandOnAttach = false;
+                    }
+                    npc.gameObject.AddComponent<PunchableCharacter>();
                 }
             }
         }

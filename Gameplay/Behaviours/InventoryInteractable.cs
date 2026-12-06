@@ -1,4 +1,5 @@
-﻿using Il2Cpp;
+﻿using HPVR.UI;
+using Il2Cpp;
 using Il2CppEekCharacterEngine;
 using Il2CppEekCharacterEngine.Interaction;
 using MelonLoader;
@@ -52,20 +53,20 @@ namespace HPVR.Gameplay.Behaviours
                 return;
             }
 
-            //if (hand.uiInteractAction is not null && hand.uiInteractAction.stateUp)
-            //{
-            //    Vector3 point = Vector3.zero;
-            //    if (hand.handType == SteamVRInputSources.LeftHand)
-            //    {
-            //        point = Laser.LeftLaser.LastHit.point;
-            //    }
-            //    else if (hand.handType == SteamVRInputSources.RightHand)
-            //    {
-            //        point = Laser.RightLaser.LastHit.point;
-            //    }
+            if (hand.uiInteractAction is not null && hand.uiInteractAction.stateUp)
+            {
+                Vector3 point = Vector3.zero;
+                if (hand.handType == SteamVRInputSources.LeftHand)
+                {
+                    point = Laser.LeftLaser.LastHit.point;
+                }
+                else if (hand.handType == SteamVRInputSources.RightHand)
+                {
+                    point = Laser.RightLaser.LastHit.point;
+                }
 
-            //    RadialInteractable.ToggleRadial(point, ItemManager.GetItemByGameObjectName(gameObject.name));
-            //}
+                RadialInteractable.ToggleRadial(point, ItemManager.GetItemByGameObjectName(gameObject.name));
+            }
             if (hand.grabGripAction is not null && hand.grabGripAction.stateDown)
             {
                 InteractiveItem item = ItemManager.GetItemByGameObjectName(gameObject.name);

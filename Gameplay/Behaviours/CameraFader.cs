@@ -1,4 +1,5 @@
-﻿using Il2CppInterop.Runtime.Injection;
+﻿using Il2CppEekCharacterEngine.Interface;
+using Il2CppInterop.Runtime.Injection;
 using MelonLoader;
 using UnityEngine;
 using Valve.VR;
@@ -32,6 +33,7 @@ namespace HPVR.Gameplay.Behaviours
                     //todo add fade back in, use HP fade as it works :D
                     MelonLogger.Msg("start fade");
                     inFade = true;
+                    ScreenFade.Singleton?.FadeIn();
                     //SteamVRFade.View(Color.black, 0.2f);
                 }
             }
@@ -41,6 +43,7 @@ namespace HPVR.Gameplay.Behaviours
                 {
                     MelonLogger.Msg("end fade");
                     inFade = false;
+                    ScreenFade.Singleton?.FadeOut();
                     //SteamVRFade.View(Color.clear, 0.2f);
                 }
             }

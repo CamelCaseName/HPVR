@@ -142,6 +142,12 @@ namespace HPVR.VR
             UpdateHMDPositions();
         }
 
+        public static void RotatePlayerby(float ang)
+        {
+            angle = ang;
+            rotated = true;
+        }
+
         public static void SetUpSteamVRUnity()
         {
             if (!Initialized)
@@ -877,18 +883,6 @@ namespace HPVR.VR
                     return;
                 }
                 GameMenu.Singleton.Toggle();
-                //if (PlayerCharacter.Player._bodySkinnedMeshRenderer is null)
-                //{
-                //    return;
-                //}
-                //if (GameMenu.Singleton.IsShowing)
-                //{
-                //    HideChar();
-                //}
-                //else
-                //{
-                //    ShowChar();
-                //}
             };
 
             SteamVRActions.hpvr_Inventory.onStateDown += (fromAction, fromSource) =>
