@@ -35,7 +35,7 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void OnHandHoverBegin(Hand hand, Vector2 pos, bool posIsValid)
         {
-            if (npc is null)
+            if (npc == null)
             {
                 return;
             }
@@ -43,20 +43,22 @@ namespace HPVR.Gameplay.Behaviours
             if (PlayerCharacter.Player.Combat.InCombat && hand.grabGripAction.state && hand.GetTrackedObjectVelocity().sqrMagnitude > 1.5f)
             {
                 //fix we arrive here, need to check game log no damage yet
-                MelonLogger.Msg("hit " + npc.name + "with the fist");
+                MelonLogger.Msg("hit " + npc.name + " with the fist");
                 //maybe just deduct health here and fuck it
                 npc.Combat.CombatActive = true;
-                npc.SetProperty(Il2CppEekEvents.CharacterProperties.InCombat, true);
-                npc.SendEvent((int)CEvents.Attack, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
-                npc.SendEvent((int)CEvents.AttackLanded, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
+                //npc.SetProperty(Il2CppEekEvents.CharacterProperties.InCombat, true);
+                //PlayerCharacter.Player.SendEvent((int)CEvents.Attack, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
+                ////npc.SendEvent((int)CEvents.AttackLanded, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
                 PlayerCharacter.Player.SetLastHit(npc);
-                npc.Combat._playerAttackOnsetCrossHairNPC = npc;
+                //npc.Combat._playerAttackOnsetCrossHairNPC = npc;
                 npc.SendEvent((int)CEvents.TakeDamage, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
+
+                PlayerCharacter.OnPlayerAttacking.Invoke();
+
+                //we dont end up calling this bit here???
+                MelonLogger.Msg("Player health: " + PlayerCharacter.Player.Combat.Health.Value);
+                MelonLogger.Msg(npc.name + " health: " + npc.Combat.Health.Value);
             }
-            //else if (hand.grabGripAction.state)
-            //{
-            //    MelonLogger.Msg("hand speed: " + hand.GetTrackedObjectVelocity().sqrMagnitude);
-            //}
         }
 
         //-------------------------------------------------

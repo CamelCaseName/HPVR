@@ -47,7 +47,7 @@ namespace HPVR.utils
 
         public static void SaveRT(RenderTexture rt, string name)
         {
-            if (rt is null)
+            if (rt == null)
             {
                 return;
             }
@@ -103,7 +103,7 @@ namespace HPVR.utils
 
         public static void SetHandlerAtFront(this Action action, Delegate @delegate)
         {
-            if (action is null)
+            if (action == null)
             {
 #pragma warning disable IDE0059 // Unnecessary assignment of a value
                 action = (Action)@delegate;

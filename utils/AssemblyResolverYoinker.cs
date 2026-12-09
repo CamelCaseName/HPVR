@@ -14,9 +14,9 @@ namespace HPVR.utils
 
             Type domainType = typeof(AssemblyLoadContext);
 
-            while (field is null)
+            while (field == null)
             {
-                if (domainType is not null)
+                if (domainType != null)
                 {
                     field = domainType.GetField("AssemblyResolve", flags);
                 }
@@ -25,7 +25,7 @@ namespace HPVR.utils
                     MelonLogger.Error("domainType got set to null for the AssemblyResolve event was null");
                     return;
                 }
-                if (field is null)
+                if (field == null)
                 {
                     domainType = domainType.BaseType!;
                 }
@@ -53,7 +53,7 @@ namespace HPVR.utils
 
         private static Assembly AssemblyResolveEventListener(object sender, ResolveEventArgs args)
         {
-            if (args is null)
+            if (args == null)
             {
                 return null!;
             }
@@ -61,7 +61,7 @@ namespace HPVR.utils
             string name = "HPVR.Resources." + cleanName + ".dll";
             //MelonLogger.Msg(cleanName + " -> " + name);
             using Stream? str = Assembly.GetExecutingAssembly().GetManifestResourceStream(name);
-            if (str is not null)
+            if (str != null)
             {
                 var context = new AssemblyLoadContext(name, false);
                 string path = Path.Combine(Directory.GetParent(Assembly.GetExecutingAssembly()?.Location!)!.Parent!.FullName, "UserLibs", cleanName + ".dll");

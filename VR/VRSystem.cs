@@ -6,11 +6,8 @@ using HPVR.utils;
 using Il2Cpp;
 using Il2CppEekCharacterEngine;
 using Il2CppEekCharacterEngine.Interaction;
-using Il2CppEekEvents.Helper;
 using Il2CppEekUI;
 using Il2CppInterop.Runtime;
-using Il2CppRootMotion;
-using Il2CppRootMotion.FinalIK;
 using MelonLoader;
 using SteamVR_Melon.Standalone;
 using SteamXR_Melon;
@@ -18,6 +15,7 @@ using System.Reflection;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
 using Valve.VR;
 using Valve.VR.InteractionSystem;
 using Object = UnityEngine.Object;
@@ -123,7 +121,7 @@ namespace HPVR.VR
             //UnityEngine.Rendering.TextureXR.maxViews = 2;
             //do steamvr before melonxr
             SteamVR.Enabled = true;
-            if (SteamVR.Instance is null)
+            if (SteamVR.Instance == null)
             {
                 SteamVR.SafeDispose();
                 throw new NotSupportedException("VR Headset was not connected before starting the game");
@@ -145,6 +143,7 @@ namespace HPVR.VR
 
         public static void RotatePlayerby(float ang)
         {
+            UpdateHMDPositions();
             angle = ang;
             rotated = true;
         }
@@ -274,7 +273,7 @@ namespace HPVR.VR
             //fade = Camera.main.gameObject.AddComponent<SteamVRFade>();
 
             var eekCam = Object.FindObjectOfType<EekCamera>();
-            if (eekCam is not null)
+            if (eekCam != null)
             {
                 Object.DestroyImmediate(eekCam);
             }
@@ -287,9 +286,9 @@ namespace HPVR.VR
 
         private static void SetUpControllers()
         {
-            if (bundle is null)
+            if (bundle == null)
             {
-                MelonLogger.Warning("Assetbundle is null");
+                MelonLogger.Warning("Assetbundle == null");
                 return;
             }
 
@@ -849,6 +848,30 @@ namespace HPVR.VR
                 {
                     lastControllerMove = Vector3.zero;
                 }
+
+                //during pause, try scroll if we have a scrollrect
+                if (Time.timeScale <= 0.01f)
+                {
+                    MelonLogger.Msg("Move in pause, trying to scroll with left hand");
+                    var ScrollAmount = axis.y / 30;
+                    MelonLogger.Msg("scroll by " + ScrollAmount);
+                    foreach (var canvas in UIManager.canvasses)
+                    {
+                        if (!(canvas?.gameObject.active ?? false))
+                        {
+                            continue;
+                        }
+                        MelonLogger.Msg("canvas " + canvas.name + "/" + canvas.transform.parent.name + " enabled");
+                        var scrollview = canvas.GetComponentInChildren<ScrollRect>();
+                        if (scrollview == null || !scrollview.enabled)
+                        {
+                            continue;
+                        }
+                        MelonLogger.Msg("founds scrollview, scrolling");
+                        scrollview.SetVerticalNormalizedPosition(scrollview?.verticalNormalizedPosition ?? 0 + ScrollAmount);
+                        break;
+                    }
+                }
             };
 
             SteamVRActions.hpvr_SnapTurnLeft.onStateDown += (fromAction, fromSource) =>
@@ -879,7 +902,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_GameMenu.onStateDown += (fromAction, fromSource) =>
             {
-                if (GameMenu.Singleton is null)
+                if (GameMenu.Singleton == null)
                 {
                     return;
                 }
@@ -888,7 +911,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Inventory.onStateDown += (fromAction, fromSource) =>
             {
-                if (InventoryUI.Singleton is null)
+                if (InventoryUI.Singleton == null)
                 {
                     return;
                 }
@@ -909,7 +932,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Memories.onStateDown += (fromAction, fromSource) =>
             {
-                if (OpportunityWindowManager.Singleton is null)
+                if (OpportunityWindowManager.Singleton == null)
                 {
                     return;
                 }
@@ -927,7 +950,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Opportunities.onStateDown += (fromAction, fromSource) =>
             {
-                if (OpportunityWindowManager.Singleton is null)
+                if (OpportunityWindowManager.Singleton == null)
                 {
                     return;
                 }
@@ -949,7 +972,7 @@ namespace HPVR.VR
                 {
                     return;
                 }
-                if (RadialMenu.Singleton is null || InteractionManager.Singleton is null || PlayerCharacter.Player is null)
+                if (RadialMenu.Singleton == null || InteractionManager.Singleton == null || PlayerCharacter.Player == null)
                 {
                     return;
                 }
@@ -963,7 +986,7 @@ namespace HPVR.VR
                 {
                     return;
                 }
-                if (UIRadialMenu.Singleton is null)
+                if (UIRadialMenu.Singleton == null)
                 {
                     return;
                 }
@@ -981,7 +1004,7 @@ namespace HPVR.VR
                 {
                     var radialCanvas = UIRadialMenu.Singleton.Canvas;
 
-                    if (radialCanvas is null)
+                    if (radialCanvas == null)
                     {
                         MelonLogger.Msg("didnt find radialcanvas");
                         return;
@@ -997,11 +1020,12 @@ namespace HPVR.VR
             SteamVRActions.hpvr_Combat.onStateDown += (fromAction, fromSource) =>
             {
                 PlayerCharacter.Player?.OnCombatMode();
+                //PlayerCharacter.Player.Combat.CombatActive = 
             };
 
             SteamVRActions.hpvr_Crouch.onStateDown += (fromAction, fromSource) =>
             {
-                if (PlayerCharacter.Player is null)
+                if (PlayerCharacter.Player == null)
                 {
                     return;
                 }
@@ -1010,7 +1034,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Flash.onStateDown += (fromAction, fromSource) =>
             {
-                if (PlayerCharacter.Player is null)
+                if (PlayerCharacter.Player == null)
                 {
                     return;
                 }

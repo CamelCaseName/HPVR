@@ -45,14 +45,14 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
-            if (interactable is null)
+            if (interactable == null)
             {
-                MelonLogger.Msg("interactable on " + name + " is null!!");
+                MelonLogger.Msg("interactable on " + name + " == null!!");
                 enabled = false;
                 return;
             }
 
-            if (hand.uiInteractAction is not null && hand.uiInteractAction.stateUp)
+            if (hand.uiInteractAction != null && hand.uiInteractAction.stateUp)
             {
                 Vector3 point = Vector3.zero;
                 if (hand.handType == SteamVRInputSources.LeftHand)
@@ -66,12 +66,12 @@ namespace HPVR.Gameplay.Behaviours
 
                 RadialInteractable.ToggleRadial(point, ItemManager.GetItemByGameObjectName(gameObject.name));
             }
-            if (hand.grabGripAction is not null && hand.grabGripAction.stateDown)
+            if (hand.grabGripAction != null && hand.grabGripAction.stateDown)
             {
                 InteractiveItem item = ItemManager.GetItemByGameObjectName(gameObject.name);
                 //MelonLogger.Msg("trying to grab " + item.name + " from inventory");
                 var grab = item.GetComponent<GrabbableInteractable>();
-                if (grab is null)
+                if (grab == null)
                 {
                     MelonLogger.Msg("not grabbable");
                 }

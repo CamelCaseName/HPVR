@@ -13,19 +13,19 @@ namespace HPVR.Gameplay.Patches
         [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "Called via reflection")]
         private static bool Prefix()
         {
-            if (InteractionManager.Singleton is null
-                || InteractionManager.Singleton.Text is null
-                || InteractionManager.Singleton.Image is null
-                || PlayerCharacter.Player is null
-                || Camera.main is null
-                || Camera.main.transform is null
+            if (InteractionManager.Singleton == null
+                || InteractionManager.Singleton.Text == null
+                || InteractionManager.Singleton.Image == null
+                || PlayerCharacter.Player == null
+                || Camera.main == null
+                || Camera.main.transform == null
                 || !HPVR.Enabled)
             {
                 return true;
             }
 
             var interactive = InteractionManager.Singleton._focusedItemInteraction;
-            if (interactive is null)
+            if (interactive == null)
             {
                 return false;
             }
@@ -40,7 +40,7 @@ namespace HPVR.Gameplay.Patches
             InteractionManager.Singleton._goalText = text;
             //MelonLogger.Msg("set text");
 
-            if (text is not null
+            if (text != null
                 && text != string.Empty
                 && InteractionManager.Singleton._currentCharacter < text.Length)
             {

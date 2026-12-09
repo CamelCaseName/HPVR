@@ -15,7 +15,7 @@ namespace HPVR.utils
             {
                 Directory.CreateDirectory(folderPath);
                 using Stream? str = Assembly.GetExecutingAssembly().GetManifestResourceStream("HPVR.Resources." + name + ".dll");
-                if (str is not null)
+                if (str != null)
                 {
                     FileStream fstr = new(path, FileMode.Create);
                     str.CopyTo(fstr);
@@ -29,7 +29,7 @@ namespace HPVR.utils
                 Directory.CreateDirectory(folderPath);
                 using (Stream? str = Assembly.GetExecutingAssembly().GetManifestResourceStream("HPVR.Resources." + name + ".dll"))
                 {
-                    if (str is not null)
+                    if (str != null)
                     {
                         FileStream fstr = new(path, FileMode.Create);
                         str.CopyTo(fstr);
@@ -55,7 +55,7 @@ namespace HPVR.utils
                 var fullName = "HPVR.Resources." + name + ending;
                 MelonLogger.Msg("Loading " + fullName);
                 using Stream? str = Assembly.GetExecutingAssembly().GetManifestResourceStream(fullName);
-                if (str is not null)
+                if (str != null)
                 {
                     FileStream fstr = new(path, FileMode.Create);
                     str.CopyTo(fstr);
@@ -90,7 +90,7 @@ namespace HPVR.utils
 
                 foreach (var property in typeof(T).GetProperties(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance))
                 {
-                    if (property.GetMethod is null || property.SetMethod is null)
+                    if (property.GetMethod == null || property.SetMethod == null)
                     {
                         continue;
                     }
@@ -104,12 +104,12 @@ namespace HPVR.utils
             catch (Exception e)
             {
                 MelonLogger.Error("", e);
-                if (e.InnerException is not null)
+                if (e.InnerException != null)
                 {
                     MelonLogger.Error("", e.InnerException);
                 }
             }
-            return asset is not null;
+            return asset != null;
         }
     }
 }

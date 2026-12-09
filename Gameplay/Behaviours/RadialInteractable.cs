@@ -60,9 +60,9 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
-            if (interactable is null || interactiveItem is null)
+            if (interactable == null || interactiveItem == null)
             {
-                MelonLogger.Msg("interactable on " + name + " is null!!");
+                MelonLogger.Msg("interactable on " + name + " == null!!");
                 enabled = false;
                 return;
             }
@@ -110,7 +110,7 @@ namespace HPVR.Gameplay.Behaviours
             //only done once
             radialCanvas ??= GameObject.Find("RadialMenuCanvas").GetComponent<Canvas>();
 
-            if (radialCanvas is null)
+            if (radialCanvas == null)
             {
                 MelonLogger.Msg("didnt find radialcanvas");
                 return;

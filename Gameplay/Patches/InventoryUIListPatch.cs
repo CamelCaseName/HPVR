@@ -39,7 +39,7 @@ namespace HPVR.Gameplay.Patches
                     {
                         act.gameObject.AddComponent<InventoryInteractable>();
                         var ui = act.gameObject.GetComponent<UIElement>();
-                        if (ui is not null)
+                        if (ui != null)
                         {
                             ui.enabled = false;
                         }
@@ -49,7 +49,7 @@ namespace HPVR.Gameplay.Patches
             //set pos here
             var canvas = InventoryUI.Singleton?.Canvas;
 
-            if (canvas is null)
+            if (canvas == null)
             {
                 MelonLogger.Msg("didnt find inventory canvas");
                 return;

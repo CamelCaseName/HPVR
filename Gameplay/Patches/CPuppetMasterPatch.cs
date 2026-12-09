@@ -13,18 +13,19 @@ namespace HPVR.Gameplay.Patches
         [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "Called via reflection")]
         private static bool Prefix(CPuppetMaster __instance)
         {
+            //fix null error when dying
             // works :)
             PuppetMaster puppet = __instance.Puppet;
-            if (puppet is null)
+            if (puppet == null)
             {
                 return false;
             }
             if (puppet.state == PuppetMaster.State.Dead)
             {
-                __instance.Cast<ComponentBase>().CUpdate();
+                __instance.CUpdate();
                 return false;
             }
-            if (PlayerCharacter.Player is not null)
+            if (PlayerCharacter.Player != null)
             {
                 bool inRange = (__instance.Character.transform.position - PlayerCharacter.Player.transform.position).sqrMagnitude < 9;
                 if (inRange)
@@ -33,7 +34,7 @@ namespace HPVR.Gameplay.Patches
                     {
                         //MelonLogger.Msg(__instance.Character.name + " in range, turning puppet on");
                         puppet.SwitchToKinematicMode();
-                        __instance.Cast<ComponentBase>().CUpdate();
+                        __instance.CUpdate();
                     }
                     return false;
                 }
@@ -42,7 +43,7 @@ namespace HPVR.Gameplay.Patches
             {
                 //MelonLogger.Msg(__instance.Character.name + " turning puppet off");
                 puppet.SwitchToDisabledMode();
-                __instance.Cast<ComponentBase>().CUpdate();
+                __instance.CUpdate();
             }
             return false;
         }

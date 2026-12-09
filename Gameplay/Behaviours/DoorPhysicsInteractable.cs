@@ -61,7 +61,7 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
-            if (interactable is null)
+            if (interactable == null)
             { return; }
             GrabTypes startingGrabType = hand.GetGrabStarting();
             bool isGrabEnding = hand.IsGrabEnding(gameObject);
@@ -125,7 +125,7 @@ namespace HPVR.Gameplay.Behaviours
 
         protected virtual void Update()
         {
-            if (interactable is null)
+            if (interactable == null)
             { return; }
             if (interactable.isHovering != lastHovering) //save on the .tostrings a bit
             {

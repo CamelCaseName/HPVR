@@ -36,7 +36,7 @@ namespace HPVR.UI
         protected void Awake()
         {
             hand = GetComponent<Hand>();
-            if (hand is null)
+            if (hand == null)
             {
                 return;
             }
@@ -117,7 +117,7 @@ namespace HPVR.UI
 
         public void ResetLaserStartPosition()
         {
-            if (LaserRoot is not null && !LaserRoot.WasCollected && hand?.skeleton is not null)
+            if (LaserRoot != null && !LaserRoot.WasCollected && hand?.skeleton != null)
             {
                 LaserRoot.localPosition = new Vector3(sign * 0.04f, -0.043f, 0);
                 LaserRoot.localEulerAngles = new Vector3(30, sign * -5, 0);
@@ -126,7 +126,7 @@ namespace HPVR.UI
 
         public void SetLaserStartPosition(Vector3 pos, Vector3 rot)
         {
-            if (LaserRoot is not null && !LaserRoot.WasCollected && hand?.skeleton is not null)
+            if (LaserRoot != null && !LaserRoot.WasCollected && hand?.skeleton != null)
             {
                 LaserRoot.localPosition = pos;
                 LaserRoot.localEulerAngles = rot;
@@ -135,24 +135,24 @@ namespace HPVR.UI
 
         protected void Update()
         {
-            if (hand is null)
+            if (hand == null)
             {
                 Awake();
                 return;
             }
-            if (LaserRoot is null)
+            if (LaserRoot == null)
             {
                 return;
             }
-            if (otherLaser is null)
+            if (otherLaser == null)
             {
                 return;
             }
-            if (LaserBeam is null)
+            if (LaserBeam == null)
             {
                 return;
             }
-            if (hitPoint is null)
+            if (hitPoint == null)
             {
                 return;
             }
@@ -178,7 +178,7 @@ namespace HPVR.UI
                     //MelonLogger.Msg("hit " + hit.transform?.name);
 
                     //may be a character
-                    if (interact is null && hit.transform?.GetComponentInParent<PuppetMaster>() is not null)
+                    if (interact == null && hit.transform?.GetComponentInParent<PuppetMaster>() != null)
                     {
                         var trans = hit.transform;
                         int i = 0;
@@ -189,7 +189,7 @@ namespace HPVR.UI
                         interact = trans.GetComponentInChildren<Interactable>();
                     }
 
-                    if (interact is null)
+                    if (interact == null)
                     {
                         NoHit();
 
@@ -199,7 +199,7 @@ namespace HPVR.UI
 
                     //we do hit the buttons at this point...
                     //MelonLogger.Msg("getting maybe ui");
-                    if (hand?.hoveringInteractable != interact && hand is not null)
+                    if (hand?.hoveringInteractable != interact && hand != null)
                     {
                         justEntered = true;
                         hand.hoveringInteractable = interact;
@@ -223,9 +223,9 @@ namespace HPVR.UI
                     }
 
                     var ui = pointingAt?.GetComponent<UIElement>();
-                    if (ui is not null)
+                    if (ui != null)
                     {
-                        if (hand?.otherHand?.hoveringInteractable is null)
+                        if (hand?.otherHand?.hoveringInteractable == null)
                         {
                             var screenHit = WorldToUISpace(ui.canvas, hit.point);
                             //var coll = hit.transform.GetComponent<Collider>();
@@ -250,7 +250,7 @@ namespace HPVR.UI
 
         private void NoLasers()
         {
-            if (hand.skeleton is not null)
+            if (hand.skeleton != null)
             {
                 LaserBeam?.gameObject?.SetActive(false);
                 hitPoint?.gameObject?.SetActive(false);
@@ -259,7 +259,7 @@ namespace HPVR.UI
 
         private void NoHit()
         {
-            if (hand is null)
+            if (hand == null)
             {
                 return;
             }
@@ -276,7 +276,7 @@ namespace HPVR.UI
         {
             if ((HPVR.Instance?.inGameMain ?? false)
                                     && ((hand.uiInteractAction != null && hand.uiInteractAction.stateUp) || (hand.otherHand?.uiInteractAction != null && hand.otherHand.uiInteractAction.stateUp))
-                                    && otherLaser?.pointingAt is null
+                                    && otherLaser?.pointingAt == null
                                     && (RadialMenu.Singleton?.IsShowing ?? false))
             {
                 MelonLogger.Msg("make radial go away");

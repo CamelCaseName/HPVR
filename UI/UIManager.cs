@@ -1,4 +1,5 @@
 ﻿using HPVR.utils;
+using HPVR.VR;
 using Il2CppInterop.Runtime;
 using Il2CppSimpleColorPicker.Scripts;
 using Il2CppTMPro;
@@ -13,8 +14,9 @@ namespace HPVR.UI
 {
     internal static class UIManager
     {
-        private static readonly HashSet<Canvas> canvasses = new();
+        public static readonly HashSet<Canvas> canvasses = new();
         private static readonly Dictionary<Canvas, bool> SetUpCanvas = new();
+        private static readonly Dictionary<Canvas, UIElement> ScroolviewAccess = new();
         private static readonly Dictionary<Canvas, int> SetUpCanvasFrameCount = new();
         private static readonly Dictionary<Canvas, int> OldCanvasSortOrder = new();
         internal static readonly HashSet<MonoBehaviour> UIElements = new();
@@ -78,7 +80,7 @@ namespace HPVR.UI
                 {
                     try
                     {
-                        if (canvas is null || canvas?.gameObject is null || !(canvas.gameObject?.active ?? false))
+                        if (canvas == null || canvas?.gameObject == null || !(canvas.gameObject?.active ?? false))
                         {
                             SetUpCanvas[canvas!] = false;
                             SetUpCanvasFrameCount[canvas!] = 0;
@@ -91,7 +93,7 @@ namespace HPVR.UI
                             SetUpCanvasFrameCount[canvas] = 0;
                             continue;
                         }
-                        if(canvas.sortingOrder != 0)
+                        if (canvas.sortingOrder != 0)
                         {
                             OldCanvasSortOrder[canvas] = canvas.sortingOrder;
                             canvas.sortingOrder = 0;
@@ -119,27 +121,39 @@ namespace HPVR.UI
                                 }
                                 if (canvas.transform.parent.name == "QuestPopup")
                                 {
-                                    for (int i = 0; i < canvas.transform.childCount; i++)
+                                    var content = canvas.transform.GetChild(0);
+                                    for (int i = 0; i < content.childCount; i++)
                                     {
-                                        //canvas.transform.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
-                                        //canvas.transform.GetChild(i).localScale = new(5, 5, 5);
-                                        //canvas.transform.GetChild(i).localEulerAngles = new(-20, 0, 0);
+                                        content.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
+                                        content.GetChild(i).localScale = new(5, 5, 5);
+                                        content.GetChild(i).localEulerAngles = new(-20, 0, 0);
+                                        content.GetChild(i).GetChild(0).localEulerAngles = new(0, 180, 0); //title
+                                        content.GetChild(i).GetChild(0).localPosition = new(0, 0, 0); //title
                                     }
                                     canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
                                 }
                                 else if (canvas.transform.parent.name == "OpportunityWindow")
                                 {
-                                    Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<RectTransform> list = canvas.transform.GetComponentsInChildren<RectTransform>();
-                                    for (int i = list.Count - 1; i >= 0; i--)
+                                    //get the actual content holder rect
+                                    Transform content = canvas.transform.GetChild(0).GetChild(1).GetChild(0).GetChild(0);
+                                    var count = content.GetChildCount();
+                                    for (int i = 0; i < count; i++)
                                     {
-                                        RectTransform? desc = list[i];
-                                        if (desc.name == "Opportunity description")
+                                        var childRoot = content.GetChild(i);
+                                        if (!childRoot.name.StartsWith("Opportunity"))
                                         {
+                                            continue;
+                                        }
+                                        //go through all quest descriptions
+                                        for (int j = 0; j < childRoot.GetChild(0).GetChildCount(); j++)
+                                        {
+                                            RectTransform? desc = childRoot.GetChild(0).GetChild(j).GetChild(1).GetComponent<RectTransform>();
+
                                             desc.sizeDelta = new(390, 100);
                                             desc.transform.localScale = new(0.7f, 0.7f, 0.7f);
                                             desc.transform.localPosition = new(130, 20, 0);
                                             desc.transform.parent.localScale = new(1.7f, 1.7f, 1.7f);
-                                            desc.transform.parent.localPosition = new(0, -80 /*+ (i * -80)*/, 0);
+                                            desc.transform.parent.localPosition = new(0, -80 + (j * -80), 0);
                                             desc.transform.parent.GetChild(0).localPosition = new(0, 67, 0);
                                             desc.transform.parent.parent.localPosition = new(-180, -55, 0);
                                         }
@@ -170,7 +184,7 @@ namespace HPVR.UI
             foreach (var gameObject in GameObject.FindObjectsOfTypeAll(Il2CppType.Of<Canvas>()))
             {
                 var canvas = gameObject.TryCast<Canvas>();
-                if (canvas is null || gameObject.hideFlags != HideFlags.None)
+                if (canvas == null || gameObject.hideFlags != HideFlags.None)
                 {
                     //MelonLogger.Msg(gameObject.name + " " + ((int)gameObject.hideFlags));
                     continue;
@@ -220,6 +234,8 @@ namespace HPVR.UI
                 }
             }
             /////////fix seems when the deltatime is stopped, ui collider positions arent updated!!!
+            /////positions of the object are updated, but not in the unity physics side -> raycast hits the spot where the collider isnt anymore
+            /////hav eto manually somewhow tell physics to update
             UpdateUIPositions();
 
             //todo sliders are found and they trigger to 0 on click, have to investigate their original unity classes
@@ -232,6 +248,7 @@ namespace HPVR.UI
             SetUpUIObjectsOfType<Dropdown.DropdownItem>();
             SetUpUIObjectsOfType<TMP_Dropdown.DropdownItem>();
             SetUpUIObjectsOfType<PaletteGradient>();
+            SetUpUIObjectsOfType<ScrollRect>();
         }
 
         private static void SetUpUIObjectsOfType<T>() where T : MonoBehaviour
@@ -284,11 +301,11 @@ namespace HPVR.UI
         //    position.x = 0.0;
         //    position.y = 0.0;
         //    rect = UnityEngine.Component.GetComponent<RectTransform>());
-        //    if (eventData is not null)
+        //    if (eventData != null)
         //    {
         //        canvas = (__this->fields).Canvas;
         //        screenPoint = (eventData->fields)._position_k__BackingField.fields;
-        //        if (canvas is not null)
+        //        if (canvas != null)
         //        {
         //            canvasrenderMode = UnityEngine.Canvas$$get_renderMode(canvas, (MethodInfo*)0x0);
         //            if (canvasrenderMode == 1)
@@ -307,7 +324,7 @@ namespace HPVR.UI
         //            if (isInRectangle)
         //            {
         //                colorJoystick = (__this->fields).ColorJoystick;
-        //                if (colorJoystick is null)
+        //                if (colorJoystick == null)
         //                    goto LAB_1806cc252;
         //                SimpleColorPicker.Scripts.ColorJoystick$$OnDrag(colorJoystick, eventData, (MethodInfo*)0x0);
         //            }
@@ -329,7 +346,7 @@ namespace HPVR.UI
         //    SimpleColorPicker_Scripts_ColorJoystick_o* colorJoystick;
 
         //    colorJoystick = (__this->fields).ColorJoystick;
-        //    if (colorJoystick is not null)
+        //    if (colorJoystick != null)
         //    {
         //        SimpleColorPicker.Scripts.ColorJoystick$$OnDrag(colorJoystick, eventData, (MethodInfo*)0x0);
         //        return;

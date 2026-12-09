@@ -1,4 +1,5 @@
 ﻿using Il2CppEekCharacterEngine;
+using Il2CppEekCharacterEngine.Events;
 using Il2CppEekCharacterEngine.Interaction;
 using MelonLoader;
 using UnityEngine;
@@ -7,6 +8,7 @@ using Valve.VR.InteractionSystem;
 
 namespace HPVR.Gameplay.Behaviours
 {
+    //todo add similar component for butt and chest grabs
     [RegisterTypeInIl2Cpp]
     internal class GrabbableInteractable : MonoBehaviour
     {
@@ -42,9 +44,9 @@ namespace HPVR.Gameplay.Behaviours
         {
             //we now get here
             //MelonLogger.Msg("grabbable " + name + " update");
-            if (interactable is null)
+            if (interactable == null)
             {
-                MelonLogger.Msg("interactable on " + name + " is null!!");
+                MelonLogger.Msg("interactable on " + name + " == null!!");
                 enabled = false;
                 return;
             }
@@ -82,11 +84,21 @@ namespace HPVR.Gameplay.Behaviours
             hand.AttachObject(gameObject, startingGrabType, attachmentFlags);
 
             //set item to currently holding
-            if (item is not null && IKInteraction.Singleton is not null)
+            if (item != null && IKInteraction.Singleton != null)
             {
                 //dont work? item name is here, but we dont get a trigger from anyone
 
                 MelonLogger.Msg("currently holding " + item.DisplayName);
+                PlayerCharacter.Player.OnItemGrabbed();
+                item.OnPlayerGrabbed();
+                IKInteraction.Singleton.OnPlayerTook(item);
+                Reactions.BroadcastToVicinityAndSightCharacters(PlayerCharacter.Player, new()
+                {
+
+                    ReactionType = Il2CppEekEvents.ReactionTypes.PlayerGrabsItem,
+                    Reactee = PlayerCharacter.Player.Name
+                });
+                ReactionHandler.PerformEventTriggers("Player", PlayerCharacter.Player, Il2CppEekEvents.EventTypes.PlayerGrabsItem, item.name);
                 IKInteraction.Singleton._interaction = item.interaction;
                 IKInteraction.Singleton._CurrentlyHolding_k__BackingField = item;
                 IKInteraction.Singleton.CurrentlyHolding = item;
@@ -94,9 +106,7 @@ namespace HPVR.Gameplay.Behaviours
                 IKInteraction.Singleton.IsGrabbing = true;
                 IKInteraction.Singleton._throwTarget = item.gameObject;
                 item.isHeldNow = true;
-                PlayerCharacter.Player.OnItemGrabbed();
-                item.OnPlayerGrabbed();
-                IKInteraction.Singleton.OnPlayerTook(item);
+
                 if (hand.handType == SteamVRInputSources.LeftHand)
                 {
                     item.leftHandAttached = true;
@@ -106,7 +116,7 @@ namespace HPVR.Gameplay.Behaviours
                     item.rightHandAttached = true;
                 }
             }
-            if (rigidbody is not null)
+            if (rigidbody != null)
             {
                 rigidbody.useGravity = true;
             }
@@ -139,12 +149,12 @@ namespace HPVR.Gameplay.Behaviours
             oldRot = gameObject.transform.rotation.eulerAngles;
 
             //works
-            if (item is not null && SteamVRActions.hpvr_InteractUI.GetStateDown(hand.handType))
+            if (item != null && SteamVRActions.hpvr_InteractUI.GetStateDown(hand.handType))
             {
                 hand.DetachObject(gameObject);
                 hand.HoverUnlock(interactable);
                 item.OnChooseInteraction("Take");
-                if (item is not null && IKInteraction.Singleton is not null)
+                if (item != null && IKInteraction.Singleton != null)
                 {
                     IKInteraction.Singleton.CurrentlyHolding = null!;
                     IKInteraction.Singleton._grabbed = false;
@@ -175,13 +185,13 @@ namespace HPVR.Gameplay.Behaviours
 
                 //add speed and rotation when letting to to keep physics
                 //MelonLogger.Msg($"let go of {gameObject.name} with speed: {speed.x} {speed.y} {speed.z}");
-                if (rigidbody is not null)
+                if (rigidbody != null)
                 {
                     rigidbody.velocity = speed / Time.deltaTime;
                     rigidbody.angularVelocity = angularSpeed / Time.deltaTime;
                 }
                 //remove item from currently holding
-                if (item is not null && IKInteraction.Singleton is not null)
+                if (item != null && IKInteraction.Singleton != null)
                 {
                     IKInteraction.Singleton.CurrentlyHolding = null!;
                     IKInteraction.Singleton._grabbed = false;
@@ -191,7 +201,7 @@ namespace HPVR.Gameplay.Behaviours
                     item.rightHandAttached = false;
                     item.isHeldNow = false;
                     //todo (later) investigate more 
-                    if(rigidbody?.velocity.sqrMagnitude > 0.1f)
+                    if (rigidbody?.velocity.sqrMagnitude > 0.1f)
                     {
                         item.ThrownWithForce = 200;
                     }
@@ -201,7 +211,7 @@ namespace HPVR.Gameplay.Behaviours
 
         protected virtual void Update()
         {
-            if (interactable is null)
+            if (interactable == null)
             { return; }
         }
     }
