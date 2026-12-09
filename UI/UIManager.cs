@@ -106,7 +106,7 @@ namespace HPVR.UI
 
                         if (!SetUpCanvas[canvas])
                         {
-                            if (SetUpCanvasFrameCount[canvas] < 2)
+                            if (SetUpCanvasFrameCount[canvas] < 1)
                             {
                                 SetUpCanvasFrameCount[canvas]++;
                             }
@@ -124,6 +124,7 @@ namespace HPVR.UI
                                     var content = canvas.transform.GetChild(0);
                                     for (int i = 0; i < content.childCount; i++)
                                     {
+                                        MelonLogger.Msg(content.parent.parent.name + "/" + content.parent.name + "/" + content.name + "/" + content.GetChild(i).name);
                                         content.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
                                         content.GetChild(i).localScale = new(5, 5, 5);
                                         content.GetChild(i).localEulerAngles = new(-20, 0, 0);
@@ -233,9 +234,6 @@ namespace HPVR.UI
                     SetUpCanvasFrameCount[canvas] = 0;
                 }
             }
-            /////////fix seems when the deltatime is stopped, ui collider positions arent updated!!!
-            /////positions of the object are updated, but not in the unity physics side -> raycast hits the spot where the collider isnt anymore
-            /////hav eto manually somewhow tell physics to update
             UpdateUIPositions();
 
             //todo sliders are found and they trigger to 0 on click, have to investigate their original unity classes

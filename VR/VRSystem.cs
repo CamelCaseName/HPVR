@@ -852,23 +852,25 @@ namespace HPVR.VR
                 //during pause, try scroll if we have a scrollrect
                 if (Time.timeScale <= 0.01f)
                 {
-                    MelonLogger.Msg("Move in pause, trying to scroll with left hand");
+                    //MelonLogger.Msg("Move in pause, trying to scroll with left hand");
                     var ScrollAmount = axis.y / 30;
-                    MelonLogger.Msg("scroll by " + ScrollAmount);
+                    //MelonLogger.Msg("scroll by " + ScrollAmount);
                     foreach (var canvas in UIManager.canvasses)
                     {
                         if (!(canvas?.gameObject.active ?? false))
                         {
                             continue;
                         }
-                        MelonLogger.Msg("canvas " + canvas.name + "/" + canvas.transform.parent.name + " enabled");
                         var scrollview = canvas.GetComponentInChildren<ScrollRect>();
                         if (scrollview == null || !scrollview.enabled)
                         {
                             continue;
                         }
-                        MelonLogger.Msg("founds scrollview, scrolling");
-                        scrollview.SetVerticalNormalizedPosition(scrollview?.verticalNormalizedPosition ?? 0 + ScrollAmount);
+                        MelonLogger.Msg("canvas " + canvas.name + "/" + canvas.transform.parent.name + " enabled");
+                        //MelonLogger.Msg("founds scrollview, scrolling");
+                        MelonLogger.Msg("current pos: "+ scrollview.verticalNormalizedPosition);
+                        MelonLogger.Msg("new pos: "+ scrollview.verticalNormalizedPosition + ScrollAmount);
+                        scrollview.SetVerticalNormalizedPosition(scrollview.verticalNormalizedPosition + ScrollAmount);
                         break;
                     }
                 }

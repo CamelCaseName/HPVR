@@ -22,7 +22,6 @@ using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
-using UnityEngine.Timeline;
 using UnityEngine.UI;
 using Valve.VR;
 using Valve.VR.InteractionSystem;
@@ -306,6 +305,11 @@ namespace HPVR
 
             if (inGameMain)
             {
+                if (Time.timeScale <= 0.01f)
+                {
+                    //updates the colliders for the raycasts when we are paused, they are already set in earlyupdate
+                    Physics.SyncTransforms();
+                }
                 UpdateHPPlayerPositiion();
                 //update position during cutscene
                 UpdatePositionDuringCutscene();
@@ -331,7 +335,7 @@ namespace HPVR
                     CheckAndBindPlayerHandsToVRHands();
                 }
 
-                PrintSceneValues();
+                OnCutsceneStart();
             }
             else if (inLoadingScreen)
             {
@@ -406,17 +410,21 @@ namespace HPVR
             }
         }
 
-        private static void PrintSceneValues()
+        private static void OnCutsceneStart()
         {
             var Director = CutSceneManager.CurrentPlayerScene?.TimeLine;
             if (Director != null && Director.state == PlayState.Playing && !justStarted)
             {
-                MelonLogger.Msg("cutscene: " + Director.name);
+                //MelonLogger.Msg("cutscene: " + Director.name);
                 justStarted = true;
                 if (cinemachineBrain != null)
                 {
                     cinemachineBrain.enabled = false;
                 }
+                Laser.LeftLaser.enabled = false;
+                Laser.RightLaser.enabled = false;
+                VRSystem.DisableLeftCollider();
+                VRSystem.DisableRightCollider();
 
                 var tracks = Il2CppSystem.IO.MonoLinqHelper.ToArray(Director.playableAsset.outputs);
                 int i = 0;
@@ -424,27 +432,28 @@ namespace HPVR
 
                 foreach (var track in tracks)
                 {
-                    MelonLogger.Msg("track " + i++);
-                    MelonLogger.Msg("track name: " + track.streamName);
+                    //MelonLogger.Msg("track " + i++);
+                    //MelonLogger.Msg("track name: " + track.streamName);
                     //doubles as a null check :D
                     if (track.sourceObject?.GetIl2CppType() == Il2CppType.Of<CinemachineTrack>())
                     {
-                        MelonLogger.Msg("cinemachine track:");
+                        //MelonLogger.Msg("cinemachine track:");
                         cutsceneCameras.Clear();
                         CinemachineTrack cinemachineTrack = track.sourceObject.Cast<CinemachineTrack>();
                         foreach (var clip in cinemachineTrack.clips)
                         {
-                            MelonLogger.Msg("clip " + j++);
-                            MelonLogger.Msg("clip name: " + clip);
+                            //MelonLogger.Msg("clip " + j++);
+                            //MelonLogger.Msg("clip name: " + clip);
                             //MelonLogger.Msg("c..." + clip.asset);
                             if (clip.asset.GetIl2CppType() == Il2CppType.Of<CinemachineShot>())
                             {
                                 var shot = clip.asset.Cast<CinemachineShot>();
-                                MelonLogger.Msg("Shot playing at:" + clip.start + " for " + clip.duration + (clip.hasBlendIn ? "s and blend in: " + clip.blendInDuration : "") + (clip.hasBlendOut ? "s and out: " + clip.blendOutDuration : "") + "s");
+                                //MelonLogger.Msg("Shot playing at:" + clip.start + " for " + clip.duration + (clip.hasBlendIn ? "s and blend in: " + clip.blendInDuration : "") + (clip.hasBlendOut ? "s and out: " + clip.blendOutDuration : "") + "s");
                                 var cam = Director.GetReferenceValue(shot.VirtualCamera.exposedName, out _).Cast<CinemachineVirtualCameraBase>();
-                                MelonLogger.Msg("O--- " + cam.name + " - " + cam.transform.position + " - " + cam.transform.eulerAngles);
+                                //MelonLogger.Msg("O--- " + cam.name + " - " + cam.transform.position + " - " + cam.transform.eulerAngles);
                                 cutsceneCameras.Add(new(clip.start, clip.end, cam.transform));
                                 cinemachineTrack.RemoveClip(clip);
+                                //this removing the animator worked
                                 //var animator = cam.GetComponent<Animator>();
                                 //if (animator != null)
                                 //{
@@ -456,7 +465,7 @@ namespace HPVR
                                 //}
                             }
                         }
-                        MelonLogger.Msg("Disabling track");
+                        //MelonLogger.Msg("Disabling track");
                         cinemachineTrack.muted = true;
                         cinemachineTrack.UpdateChildTrackCache();
                         PlayerInCutScene = true;
@@ -464,23 +473,15 @@ namespace HPVR
                         PlayerCutsceneStartedPos = Player.instance.transform.position;
                         PlayerCutsceneStartedRot = Player.instance.transform.eulerAngles;
                     }
-                    else if (track.sourceObject?.GetIl2CppType() == Il2CppType.Of<AnimationTrack>())
-                    {
-                        MelonLogger.Msg("animation track:");
-                        //var animTrack = track.sourceObject.Cast<AnimationTrack>();
-
-                        //we can a) turn off animators on cinemachine cameras and the main camera
-                        //then b) go from the animators on the cameras to their clips. cant see a way for the other way round
-                    }
                     else
                     {
-                        MelonLogger.Msg("not cinemachine track but: " + (track.sourceObject?.GetIl2CppType().Name ?? "null"));
+                        //MelonLogger.Msg("not cinemachine track but: " + (track.sourceObject?.GetIl2CppType().Name ?? "null"));
                     }
                 }
-                MelonLogger.Msg("Rebuilding cutscene");
+                //MelonLogger.Msg("Rebuilding cutscene");
                 Director.RebindPlayableGraphOutputs();
                 Director.RebuildGraph();
-                MelonLogger.Msg("Cutscene with player started");
+                MelonLogger.Msg("Cutscene " + CutSceneManager.CurrentPlayerScene!.name + " with player started");
                 POVScene = CutSceneManager.CurrentPlayerScene!.name is ("Intro_F" or "Intro_M");
             }
             if (Director?.state == PlayState.Paused)
@@ -662,6 +663,7 @@ namespace HPVR
                             MelonLogger.Msg("moving to " + shot.Item3.position);
                             //move player such that the head is where the cam would be, and the angle around the y axis is the same
                             Player.instance.transform.position = new(shot.Item3.position.x, shot.Item3.position.y - (SteamVRCamera.instance.transform.position.y - Player.instance.transform.position.y), shot.Item3.position.z);
+                            //not too sure if this works correctly, but seems fine?
                             VRSystem.RotatePlayerby(shot.Item3.rotation.y - Player.instance.transform.rotation.y);
                         }
                         camActive = true;
@@ -693,6 +695,10 @@ namespace HPVR
                         fbbik!.enabled = false;
                         vrik!.enabled = true;
                     }
+                    VRSystem.EnableLeftCollider();
+                    VRSystem.EnableRightCollider();
+                    Laser.LeftLaser.enabled = true;
+                    Laser.RightLaser.enabled = true;
                 }
             }
         }
@@ -1069,7 +1075,7 @@ namespace HPVR
             //check scene
             CutSceneManager.add_OnTryPlayCutscene(new Action<bool>((b) =>
             {
-                PrintSceneValues();
+                OnCutsceneStart();
             }));
 
             //this one might crash so we do it last
@@ -1408,6 +1414,10 @@ namespace HPVR
                             {
                                 rigid.useGravity = true;
                             }
+                        }
+                        if(item.SpecialItemType == Il2CppEekEvents.Items.SpecialItemTypes.Door)
+                        {
+                            item.gameObject.AddComponent<DoorPhysicsInteractable>();
                         }
                     }
                 }

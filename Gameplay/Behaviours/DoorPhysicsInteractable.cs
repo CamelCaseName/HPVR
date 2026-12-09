@@ -1,5 +1,4 @@
 ﻿using Il2CppEekCharacterEngine.Interaction;
-using Il2CppInterop.Runtime.Injection;
 using MelonLoader;
 using UnityEngine;
 using Valve.VR.InteractionSystem;
@@ -9,51 +8,16 @@ namespace HPVR.Gameplay.Behaviours
     [RegisterTypeInIl2Cpp]
     internal class DoorPhysicsInteractable : MonoBehaviour
     {
-        //todo (later) someday
-
-        private string generalText = string.Empty;
-        private string hoveringText = string.Empty;
-        private Vector3 oldPosition;
-        private Quaternion oldRotation;
-
-        private float attachTime;
-
-        private readonly Hand.AttachmentFlags attachmentFlags = Hand.defaultAttachmentFlags & ~Hand.AttachmentFlags.SnapOnAttach & ~Hand.AttachmentFlags.DetachOthers & ~Hand.AttachmentFlags.VelocityMovement;
-
         private Interactable? interactable = null;
-        private InteractiveItem? interactiveItem = null;
+
+        private Door? item = null;
 
         //-------------------------------------------------
         protected virtual void Awake()
         {
-            GeneralText = "No Hand Hovering";
-            HoveringText = "Hovering: False";
-
             interactable = GetComponent<Interactable>();
-            interactiveItem = GetComponent<InteractiveItem>();
             interactable.HandHoverUpdate += HandHoverUpdate;
-            interactable.OnAttachedToHand += OnAttachedToHand;
-            interactable.OnDetachedFromHand += OnDetachedFromHand;
-            interactable.OnHandHoverBegin += OnHandHoverBegin;
-            interactable.OnHandHoverEnd += OnHandHoverEnd;
-            interactable.HandAttachedUpdate += HandAttachedUpdate;
-        }
-
-        //-------------------------------------------------
-        // Called when a Hand starts hovering over this object
-        //-------------------------------------------------
-        private void OnHandHoverBegin(Hand hand, Vector2 pos, bool posIsValid)
-        {
-            GeneralText = "Hovering hand: " + hand.name;
-            InteractionManager.Singleton.CurrentFocusedItem = interactiveItem;
-        }
-
-        //-------------------------------------------------
-        // Called when a Hand stops hovering over this object
-        //-------------------------------------------------
-        private void OnHandHoverEnd(Hand hand)
-        {
-            GeneralText = "No Hand Hovering";
+            item = GetComponent<Door>();
         }
 
         //-------------------------------------------------
@@ -61,77 +25,40 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
+            //we now get here
+            //MelonLogger.Msg("grabbable " + name + " update");
             if (interactable == null)
-            { return; }
+            {
+                MelonLogger.Msg("interactable on " + name + " == null!!");
+                enabled = false;
+                return;
+            }
+
             GrabTypes startingGrabType = hand.GetGrabStarting();
-            bool isGrabEnding = hand.IsGrabEnding(gameObject);
 
             if (interactable.attachedToHand == null && startingGrabType != GrabTypes.None)
             {
-                // Save our position/rotation so that we can restore it when we detach
-                oldPosition = transform.position;
-                oldRotation = transform.rotation;
-
-                // Call this to continue receiving HandHoverUpdate messages,
-                // and prevent the hand from hovering over anything else
-                hand.HoverLock(interactable);
-
-                // Attach this object to the hand
-                hand.AttachObject(gameObject, startingGrabType, attachmentFlags);
-            }
-            else if (isGrabEnding)
-            {
-                // Detach this object from the hand
-                hand.DetachObject(gameObject);
-
-                // Call this to undo HoverLock
-                hand.HoverUnlock(interactable);
-
-                // Restore position/rotation
-                transform.position = oldPosition;
-                transform.rotation = oldRotation;
+                //MelonLogger.Msg("checking if allowed to attach");
+                //MelonLogger.Msg($"inter: {laserPointingAt?.name} - {name}");
+                // only attach if not chosen via the laser, or at a very small distance
+                if (hand.IsHoveredByHand && item != null)
+                {
+                    if (item.IsOpen)
+                    {
+                        item.OnChooseInteraction("Close");
+                    }
+                    else
+                    {
+                        item.OnChooseInteraction("Open");
+                    }
+                }
             }
         }
-
-        //-------------------------------------------------
-        // Called when this GameObject becomes attached to the hand
-        //-------------------------------------------------
-        private void OnAttachedToHand(Hand hand)
-        {
-            GeneralText = string.Format("Attached: {0}", hand.name);
-            attachTime = Time.time;
-        }
-
-        //-------------------------------------------------
-        // Called when this GameObject is detached from the hand
-        //-------------------------------------------------
-        private void OnDetachedFromHand(Hand hand)
-        {
-            GeneralText = string.Format("Detached: {0}", hand.name);
-        }
-
-        //-------------------------------------------------
-        // Called every Update() while this GameObject is attached to the hand
-        //-------------------------------------------------
-        private void HandAttachedUpdate(Hand hand)
-        {
-            GeneralText = string.Format("Attached: {0} :: Time: {1:F2}", hand.name, Time.time - attachTime);
-        }
-
-        private bool lastHovering = false;
-
-        public string GeneralText { get => generalText; set { generalText = value; MelonLogger.Msg(value); } }
-        public string HoveringText { get => hoveringText; set { hoveringText = value; MelonLogger.Msg(value); } }
 
         protected virtual void Update()
         {
             if (interactable == null)
             { return; }
-            if (interactable.isHovering != lastHovering) //save on the .tostrings a bit
-            {
-                HoveringText = string.Format("Hovering: {0}", interactable.isHovering);
-                lastHovering = interactable.isHovering;
-            }
         }
     }
 }
