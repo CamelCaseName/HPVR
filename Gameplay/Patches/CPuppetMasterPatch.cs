@@ -15,7 +15,7 @@ namespace HPVR.Gameplay.Patches
         {
             try
             {
-                //fix null error when dying
+                //todo null error when dying
                 // works :)
                 PuppetMaster puppet = __instance.Puppet;
                 if (puppet == null)
@@ -52,7 +52,7 @@ namespace HPVR.Gameplay.Patches
             catch (Exception ex)
             {
                 MelonLogger.Error(ex);
-                return false;
+                return true;
             }
         }
     }

@@ -43,19 +43,23 @@ to use it you need to clone the repo and build the mod dll yourself!
 - [x] physics interaction with items and your vr hands
 - [x] grabbing items with your vr hands
 - [x] tying the Player model to your VR presence and using IK to estimate Pose
+- [x] using vr hands to easily open/close doors
 - [x] replacing vr hands with player hands
+- [x] cutscene compatibility (mostly)
+- [x] scroll in game (quests, inventory)
 - [ ] throwing items and it is registered by the game as thrown for quests (not tested yet)
-- [ ] grab item with hands and it is registered by the game (working on that)
-- [ ] cutscene compatibility (working on that)
-- [ ] interact with dropdowns (working on that)
-- [ ] interact with sliders/scrollviews correctly (working on that)
-- [ ] headset fade on collision
+- [ ] grab item with hands and it is registered by the game (in progress)
+- [ ] using vr hands to punch (in progress)
+- [ ] interact with dropdowns (in progress)
+- [ ] interact with sliders/scrollviews in main menu correctly (in progress)
+- [ ] headset fade on collision (needs more testing, base would be up)
 - [ ] POV intimacy
 - [ ] interact with the color selection
-- [ ] using vr hands to punch
 - [ ] using vr hands to physically open/close doors
+- [ ] using vr hands to physically push doors open/closed
 - [ ] using vr hands to combine items
 - [ ] using vr hands to take off/put on clothes
+- [ ] using vr hands to pleasure yourself or others
 
 # compatibility
 ## game seller

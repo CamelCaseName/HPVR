@@ -45,14 +45,15 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
+            //update on both, laser or hand
             if (interactable == null)
             {
                 MelonLogger.Msg("interactable on " + name + " == null!!");
                 enabled = false;
                 return;
             }
-
-            if (hand.uiInteractAction != null && hand.uiInteractAction.stateDown)
+            //only do radial when signal comes from the laser
+            if (Laser.PointingAt == interactable && hand.uiInteractAction != null && hand.uiInteractAction.stateDown)
             {
                 Vector3 point = Vector3.zero;
                 if (hand.handType == SteamVRInputSources.LeftHand)
@@ -63,7 +64,7 @@ namespace HPVR.Gameplay.Behaviours
                 {
                     point = Laser.RightLaser.LastHit.point;
                 }
-
+                MelonLogger.Msg("Next toggling log is from inventoryinteractable");
                 RadialInteractable.ToggleRadial(point, ItemManager.GetItemByGameObjectName(gameObject.name));
             }
             if (hand.grabGripAction != null && hand.grabGripAction.stateDown)

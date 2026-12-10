@@ -24,6 +24,7 @@ namespace HPVR.Gameplay.Behaviours
 
         private InteractiveItem? item = null;
         private Rigidbody? rigidbody = null;
+        private bool wasInteractedWithThisFrame = false;
 
         //-------------------------------------------------
         protected virtual void Awake()
@@ -42,6 +43,10 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
+            if (posIsValid || wasInteractedWithThisFrame)
+            {
+                return;
+            }
             //we now get here
             //MelonLogger.Msg("grabbable " + name + " update");
             if (interactable == null)
@@ -60,6 +65,7 @@ namespace HPVR.Gameplay.Behaviours
                 // only attach if not chosen via the laser, or at a very small distance
                 if (hand.IsHoveredByHand)
                 {
+                    wasInteractedWithThisFrame = true;
                     AttachItemToHand(hand, startingGrabType);
                 }
                 else
@@ -144,9 +150,9 @@ namespace HPVR.Gameplay.Behaviours
         private void HandAttachedUpdate(Hand hand)
         {
             speed = gameObject.transform.position - oldPos;
-            angularSpeed = gameObject.transform.rotation.eulerAngles - oldRot;
+            angularSpeed = gameObject.transform.eulerAngles - oldRot;
             oldPos = gameObject.transform.position;
-            oldRot = gameObject.transform.rotation.eulerAngles;
+            oldRot = gameObject.transform.eulerAngles;
 
             //works
             if (item != null && SteamVRActions.hpvr_InteractUI.GetStateDown(hand.handType))

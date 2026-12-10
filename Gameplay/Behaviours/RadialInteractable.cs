@@ -14,7 +14,7 @@ namespace HPVR.Gameplay.Behaviours
     internal class RadialInteractable : MonoBehaviour
     {
 
-        private static Canvas? radialCanvas;
+        private static Transform? radialCanvas;
         private Interactable? interactable = null;
         private InteractiveItem? interactiveItem = null;
 
@@ -38,7 +38,7 @@ namespace HPVR.Gameplay.Behaviours
                 //MelonLogger.Msg("radial not visible, updating item:");
                 InteractionManager.Singleton.CurrentFocusedItem = interactiveItem;
                 InteractiveItem.ActiveItem = interactiveItem;
-                RadialMenu.Singleton._lastInteractedItem = interactiveItem;
+                //RadialMenu.Singleton._lastInteractedItem = interactiveItem;
             }
         }
 
@@ -60,6 +60,11 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
+            //hand sends vector zero, we only want laser interaction with coordinates (only on UI elements)
+            if (!posIsValid)
+            {
+                return;
+            }
             if (interactable == null || interactiveItem == null)
             {
                 MelonLogger.Msg("interactable on " + name + " == null!!");
@@ -79,9 +84,9 @@ namespace HPVR.Gameplay.Behaviours
                 lastInteract = Laser.RightLaser.pointingAt;
                 point = Laser.RightLaser.LastHit.point;
             }
-            //MelonLogger.Msg(hand.name + " hovering over " + gameObject.name);
+            MelonLogger.Msg(name + ": " + hand.name + " hovering over " + gameObject.name + " - " + lastInteract?.name);
 
-            if (lastInteract?.name == name && hand.uiInteractAction != null && hand.uiInteractAction.stateUp && RadialMenu.Singleton._lastInteractedItem != interactiveItem)
+            if (lastInteract?.name == name && hand.uiInteractAction != null && hand.uiInteractAction.stateDown)
             {
                 ToggleRadial(point, interactiveItem);
 
@@ -92,11 +97,13 @@ namespace HPVR.Gameplay.Behaviours
         public static void ToggleRadial(Vector3 point, InteractiveItem item)
         {
             MelonLogger.Msg("toggling radial on for " + item.name);
+            bool alreadyOpen = InteractionManager.Singleton.CurrentFocusedItem == item;
             InteractionManager.Singleton.CurrentFocusedItem = item;
             InteractiveItem.ActiveItem = item;
             RadialMenu.Singleton._lastInteractedItem = item;
             //if its already showing toggle twice to turn off and on again
-            if (RadialMenu.Singleton.IsShowing)
+            //but only do it if it is not our own item
+            if (RadialMenu.Singleton.IsShowing && !alreadyOpen)
             {
                 RadialMenu.Singleton.Toggle();
             }
@@ -108,7 +115,7 @@ namespace HPVR.Gameplay.Behaviours
         internal static void SetRadialPos(Vector3 point)
         {
             //only done once
-            radialCanvas ??= GameObject.Find("RadialMenuCanvas").GetComponent<Canvas>();
+            radialCanvas ??= GameObject.Find("RadialMenuCanvas").GetComponent<Canvas>()?.transform;
 
             if (radialCanvas == null)
             {
@@ -116,17 +123,21 @@ namespace HPVR.Gameplay.Behaviours
                 return;
             }
 
-            Transform camera = SteamVRCamera.instance.transform;
+            Transform? camera = SteamVRCamera.instance?.transform;
+            if (camera is null)
+            {
+                return;
+            }
             if (point != Vector3.zero)
             {
-                radialCanvas.transform.position = point + camera.rotation * Vector3.forward * -0.3f;
+                radialCanvas.position = point + camera.rotation * Vector3.forward * -0.3f;
             }
             else
             {
-                radialCanvas.transform.position = camera.position + camera.rotation * Vector3.forward * 1.4f;
+                radialCanvas.position = camera.position + camera.rotation * Vector3.forward * 1.4f;
             }
             //invert distance else it shows flipped
-            radialCanvas.transform.rotation = camera.rotation;
+            radialCanvas.rotation = camera.rotation;
         }
     }
 }

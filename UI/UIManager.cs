@@ -105,6 +105,23 @@ namespace HPVR.UI
                         canvas.transform.position = SteamVRCamera.instance.transform.position + (SteamVRCamera.instance.transform.rotation * Vector3.forward * (1.6f + (OldCanvasSortOrder[canvas] / 350000)));
                         canvas.transform.rotation = SteamVRCamera.instance.transform.rotation;
 
+                        //update if we got a new child after setting the first one up
+                        //if (canvas.transform.parent.name == "QuestPopup")
+                        //{
+                        //    var content = canvas.transform.GetChild(0);
+                        //    //only run when we have more than 1 child
+                        //    for (int i = 1; i < content.childCount; i++)
+                        //    {
+                        //        MelonLogger.Msg(content.parent.parent.name + "/" + content.parent.name + "/" + content.name + "/" + content.GetChild(i).name);
+                        //        content.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
+                        //        content.GetChild(i).localScale = new(5, 5, 5);
+                        //        content.GetChild(i).localEulerAngles = new(-20, 0, 0);
+                        //        content.GetChild(i).GetChild(0).localEulerAngles = new(0, 180, 0); //title
+                        //        content.GetChild(i).GetChild(0).localPosition = new(0, 0, 0); //title
+                        //    }
+                        //    canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
+                        //}
+
                         if (!SetUpCanvas[canvas])
                         {
                             if (SetUpCanvasFrameCount[canvas] < 1)
@@ -122,17 +139,17 @@ namespace HPVR.UI
                                 }
                                 if (canvas.transform.parent.name == "QuestPopup")
                                 {
-                                    var content = canvas.transform.GetChild(0);
-                                    for (int i = 0; i < content.childCount; i++)
-                                    {
-                                        MelonLogger.Msg(content.parent.parent.name + "/" + content.parent.name + "/" + content.name + "/" + content.GetChild(i).name);
-                                        content.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
-                                        content.GetChild(i).localScale = new(5, 5, 5);
-                                        content.GetChild(i).localEulerAngles = new(-20, 0, 0);
-                                        content.GetChild(i).GetChild(0).localEulerAngles = new(0, 180, 0); //title
-                                        content.GetChild(i).GetChild(0).localPosition = new(0, 0, 0); //title
-                                    }
-                                    canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
+                                    //var content = canvas.transform.GetChild(0);
+                                    //for (int i = 1; i < canvas.transform.childCount; i++)
+                                    //{
+                                    //    MelonLogger.Msg(canvas.transform.parent.parent.name + "/" + canvas.transform.parent.name + "/" + canvas.transform.name + "/" + canvas.transform.GetChild(i).name);
+                                    //    canvas.transform.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
+                                    //    canvas.transform.GetChild(i).localScale = new(5, 5, 5);
+                                    //    canvas.transform.GetChild(i).localEulerAngles = new(-20, 0, 0);
+                                    //    canvas.transform.GetChild(i).GetChild(0).localEulerAngles = new(0, 180, 0); //title
+                                    //    canvas.transform.GetChild(i).GetChild(0).localPosition = new(0, 0, 0); //title
+                                    //}
+                                    //canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
                                 }
                                 else if (canvas.transform.parent.name == "OpportunityWindow")
                                 {
@@ -270,16 +287,16 @@ namespace HPVR.UI
                 inter.useHandObjectAttachmentPoint = false;
 
                 var ui = uiComponent.gameObject.AddComponent<UIElement>();
-                if (HPVR.Instance?.inMainMenu ?? false)
-                {
-                    //var ui = ;
-                    //ui.SetDebugMesh("Floor");
-                }
-                else if (HPVR.Instance?.inGameMain ?? false)
-                {
-                    //var ui = uiComponent.gameObject.AddComponent<UIElement>();
-                    ui.SetDebugMesh("Floor02");
-                }
+                //if (HPVR.Instance?.inMainMenu ?? false)
+                //{
+                //    //var ui = ;
+                //    //ui.SetDebugMesh("Floor");
+                //}
+                //else if (HPVR.Instance?.inGameMain ?? false)
+                //{
+                //    //var ui = uiComponent.gameObject.AddComponent<UIElement>();
+                //    //ui.SetDebugMesh("Floor02");
+                //}
             }
         }
 

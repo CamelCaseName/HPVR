@@ -145,7 +145,7 @@ namespace HPVR.VR
         public static void RotatePlayerby(float ang)
         {
             //UpdateHMDPositions();
-            MelonLogger.Msg("rotating by" + angle);
+            MelonLogger.Msg("rotating by " + angle);
             angle = ang;
             rotated = true;
             //UpdateHMDPositions();
@@ -233,7 +233,7 @@ namespace HPVR.VR
             playerBody.isTrigger = false;
             playerBody.direction = 1;
             playerBody.providesContacts = false;
-            playerBody.includeLayers = LayerMask.GetMask("Walls", "Ground", "Ragdolls", "InteractiveItems");
+            playerBody.includeLayers = LayerMask.GetMask("Walls", "Ground", "Ragdolls", "InteractiveItems", "Doors");
             SetPlayerColliderHeight(1.8f);
 
             Object.DontDestroyOnLoad(SteamVRobject);
@@ -646,7 +646,7 @@ namespace HPVR.VR
             if (Physics.Raycast(vrPlayer.transform.position + new Vector3(0, Stepheight, 0), directionXZ, out RaycastHit feetInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
                 //check if we hit the hands, we can iognore them
-                if (feetInfo.transform.root != PlayerCharacter.Player?.transform.root && feetInfo.transform.root != vrPlayer)
+                if (feetInfo.transform.root != PlayerCharacter.Player?.transform.root && feetInfo.transform.root != vrPlayer && feetInfo.transform.root != Player.instance.leftHand?.currentAttachedObject && feetInfo.transform.root != Player.instance.rightHand?.currentAttachedObject)
                 {
                     //MelonLogger.Msg("hit the " + feetInfo.transform.root.name + " with the feet");
                     feetHadHit = true;
@@ -656,7 +656,7 @@ namespace HPVR.VR
             //head
             if (Physics.Raycast(VrCamPosition, directionXZ, out RaycastHit headInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
-                if (headInfo.transform.root != PlayerCharacter.Player?.transform.root && headInfo.transform.root != vrPlayer)
+                if (headInfo.transform.root != PlayerCharacter.Player?.transform.root && headInfo.transform.root != vrPlayer && headInfo.transform.root != Player.instance.leftHand?.currentAttachedObject && headInfo.transform.root != Player.instance.rightHand?.currentAttachedObject)
                 {
                     //MelonLogger.Msg("hit the " + headInfo.transform.root.name + " with the head");
                     headHadHit = true;
@@ -667,7 +667,7 @@ namespace HPVR.VR
             if (Physics.Raycast(vrPlayer.transform.position + new Vector3(0, 2 * Stepheight, 0), directionXZ, out RaycastHit stepInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
                 //ignore self collision
-                if (stepInfo.transform.root != PlayerCharacter.Player?.transform.root && stepInfo.transform.root != vrPlayer)
+                if (stepInfo.transform.root != PlayerCharacter.Player?.transform.root && stepInfo.transform.root != vrPlayer && stepInfo.transform.root != Player.instance.leftHand?.currentAttachedObject && stepInfo.transform.root != Player.instance.rightHand?.currentAttachedObject)
                 {
                     //MelonLogger.Msg("hit the " + stepInfo.transform.root.name + " with the step");
                     stepHadHit = true;

@@ -30,6 +30,8 @@ namespace HPVR.UI
         public static readonly int DefaultLaserMask = LayerMask.GetMask("Default", "UI", "Ragdolls", "InteractiveItems", "InteractiveItemsHighlighted");
         internal Laser? otherLaser;
 
+        public static Interactable? PointingAt => LeftLaser?.pointingAt ?? RightLaser?.pointingAt ?? null;
+
         protected void Awake()
         {
             hand = GetComponent<Hand>();
@@ -234,7 +236,7 @@ namespace HPVR.UI
             catch { }
         }
 
-        private void NoLasers()
+        public void NoLasers()
         {
             if (hand.skeleton != null)
             {
@@ -261,7 +263,7 @@ namespace HPVR.UI
         private void CheckRadialShouldShow()
         {
             if ((HPVR.Instance?.inGameMain ?? false)
-                                    && ((hand.uiInteractAction != null && hand.uiInteractAction.stateUp) || (hand.otherHand?.uiInteractAction != null && hand.otherHand.uiInteractAction.stateUp))
+                                    && ((hand.uiInteractAction != null && hand.uiInteractAction.stateDown) || (hand.otherHand?.uiInteractAction != null && hand.otherHand.uiInteractAction.stateDown))
                                     && otherLaser?.pointingAt == null
                                     && (RadialMenu.Singleton?.IsShowing ?? false))
             {

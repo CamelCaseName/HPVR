@@ -100,7 +100,6 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ////////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
-        /////todo ignore collisions with held items
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo use headset movement in POV sex
         //todo only do arm IK in POV sex
@@ -425,6 +424,8 @@ namespace HPVR
                 }
                 Laser.LeftLaser.enabled = false;
                 Laser.RightLaser.enabled = false;
+                Laser.LeftLaser.NoLasers();
+                Laser.RightLaser.NoLasers();
                 VRSystem.DisableLeftCollider();
                 VRSystem.DisableRightCollider();
 
@@ -664,12 +665,12 @@ namespace HPVR
                             //sync changes to camera
                             VRSystem.UpdateHMDPositions();
                             //not too sure if this works correctly, but seems fine?
-                            VRSystem.RotatePlayerby(shot.Item3.rotation.y - SteamVRCamera.instance.transform.eulerAngles.y);
+                            VRSystem.RotatePlayerby(shot.Item3.eulerAngles.y - SteamVRCamera.instance.transform.eulerAngles.y);
                         }
                         camActive = true;
                         if (POVScene)
                         {
-                            Player.instance.transform.position = new(shot.Item3.position.x, shot.Item3.position.y - (SteamVRCamera.instance.transform.position.y - Player.instance.transform.position.y), shot.Item3.position.z);
+                            Player.instance.transform.position = new Vector3(shot.Item3.position.x, shot.Item3.position.y - (SteamVRCamera.instance.transform.position.y - Player.instance.transform.position.y), shot.Item3.position.z) + (SteamVRCamera.instance.transform.forward * 0.10f);
                         }
                         break;
                     }
@@ -682,7 +683,7 @@ namespace HPVR
                     VRSystem.Gravity = true;
                     VRSystem.MovementEnabled = true;
                     Player.instance.transform.position = PlayerCutsceneStartedPos;
-                    VRSystem.RotatePlayerby(PlayerCutsceneStartedRot.y - SteamVRCamera.instance.transform.eulerAngles.y);
+                    VRSystem.RotatePlayerby(SteamVRCamera.instance.transform.eulerAngles.y - PlayerCutsceneStartedRot.y);
                     lastShot = -1;
                     if (!POVScene)
                     {
@@ -1080,7 +1081,7 @@ namespace HPVR
             SetUpInGameCanvas();
             ScreenFade.Singleton?.FadeIn();
 
-            DebugUIPlacements();
+            //DebugUIPlacements();
         }
 
         private static void DebugUIPlacements()
@@ -1231,15 +1232,16 @@ namespace HPVR
                         }
                         else if (canvas.transform?.parent?.name is "QuestPopup")
                         {
-                            canvas.transform.GetChild(0).localPosition = new Vector3(400 + 770, 500, 0);
-                            canvas.transform.GetChild(0).localScale = new(2, 2, 2);
-                            canvas.transform.GetChild(0).localEulerAngles = new(-15, 0, 0);
+                            //canvas.transform.GetChild(0).localPosition = new Vector3(400 + 770, 500, 0);
+                            //canvas.transform.GetChild(0).localScale = new(2, 2, 2);
+                            //canvas.transform.GetChild(0).localEulerAngles = new(-15, 0, 0);
                             canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
-                            canvas.GetComponent<RectTransform>().pivot = new(0f, -0.1f);
+                            canvas.GetComponent<RectTransform>().pivot = new(0.25f, 0.0f);
+                            canvas.transform.localScale *= 1.5f;
                             canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
                             QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localPosition = new Vector3(200 + 770, 500, 0);
                             QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localScale = new(3, 3, 3);
-                            QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localEulerAngles = new(-20, 0, 0);
+                            QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localEulerAngles = new(-15, 0, 0);
                         }
                         else if (canvas.transform?.parent?.name is "Messages")
                         {
