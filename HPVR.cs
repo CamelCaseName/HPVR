@@ -8,6 +8,7 @@ using Il2CppEekCharacterEngine;
 using Il2CppEekCharacterEngine.Canvas;
 using Il2CppEekCharacterEngine.Events;
 using Il2CppEekCharacterEngine.Interaction;
+using Il2CppEekCharacterEngine.Interface;
 using Il2CppEekEvents;
 using Il2CppEekEvents.Helper;
 using Il2CppEekUI;
@@ -47,7 +48,7 @@ namespace HPVR
         private static double PlayerCutsceneStartedAt = 0;
         private static Vector3 PlayerCutsceneStartedPos = default;
         private static Vector3 PlayerCutsceneStartedRot = default;
-        private static bool PlayerInCutScene = false;
+        public static bool PlayerInCutScene = false;
         private static bool POVScene = false;
         private static int lastShot = -1;
         private static CinemachineBrain cinemachineBrain;
@@ -99,6 +100,7 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ////////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
+        /////todo ignore collisions with held items
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo use headset movement in POV sex
         //todo only do arm IK in POV sex
@@ -427,8 +429,8 @@ namespace HPVR
                 VRSystem.DisableRightCollider();
 
                 var tracks = Il2CppSystem.IO.MonoLinqHelper.ToArray(Director.playableAsset.outputs);
-                int i = 0;
-                int j = 0;
+                //int i = 0;
+                //int j = 0;
 
                 foreach (var track in tracks)
                 {
@@ -634,25 +636,21 @@ namespace HPVR
                 bool camActive = false;
                 VRSystem.Gravity = false;
                 VRSystem.MovementEnabled = false;
-                if (POVScene)
-                {
-                    vrik!.solver.plantFeet = false;
-                    vrik.solver.hasLegs = false;
-                    //vrik.solver.hasChest = false;
-                }
-                else
+                if (!POVScene)
                 {
                     vrik!.enabled = false;
+                    vrik!.solver.plantFeet = false;
                     fbbik!.enabled = true;
+                    PlayerCharacter.Player.Mecanim.Animator.stabilizeFeet = false;
                 }
-                //vrik.solver.hasNeck;
+
                 if (cinemachineBrain?.enabled ?? false)
                 {
                     cinemachineBrain.enabled = false;
                 }
                 for (int i = 0; i < cutsceneCameras.Count; i++)
                 {
-                    Tuple<double, double, Transform>? shot = cutsceneCameras[i];
+                    var shot = cutsceneCameras[i];
                     if (elapsed >= shot.Item1 && elapsed < shot.Item2)
                     {
                         if (lastShot != i)
@@ -663,8 +661,10 @@ namespace HPVR
                             MelonLogger.Msg("moving to " + shot.Item3.position);
                             //move player such that the head is where the cam would be, and the angle around the y axis is the same
                             Player.instance.transform.position = new(shot.Item3.position.x, shot.Item3.position.y - (SteamVRCamera.instance.transform.position.y - Player.instance.transform.position.y), shot.Item3.position.z);
+                            //sync changes to camera
+                            VRSystem.UpdateHMDPositions();
                             //not too sure if this works correctly, but seems fine?
-                            VRSystem.RotatePlayerby(shot.Item3.rotation.y - Player.instance.transform.rotation.y);
+                            VRSystem.RotatePlayerby(shot.Item3.rotation.y - SteamVRCamera.instance.transform.eulerAngles.y);
                         }
                         camActive = true;
                         if (POVScene)
@@ -682,19 +682,15 @@ namespace HPVR
                     VRSystem.Gravity = true;
                     VRSystem.MovementEnabled = true;
                     Player.instance.transform.position = PlayerCutsceneStartedPos;
-                    VRSystem.RotatePlayerby(PlayerCutsceneStartedRot.y);
+                    VRSystem.RotatePlayerby(PlayerCutsceneStartedRot.y - SteamVRCamera.instance.transform.eulerAngles.y);
                     lastShot = -1;
-                    if (POVScene)
-                    {
-                        vrik!.solver.plantFeet = true;
-                        vrik.solver.hasLegs = true;
-                        //vrik.solver.hasChest = true;
-                    }
-                    else
+                    if (!POVScene)
                     {
                         fbbik!.enabled = false;
                         vrik!.enabled = true;
+                        vrik!.solver.plantFeet = true;
                     }
+                    PlayerCharacter.Player.Mecanim.Animator.stabilizeFeet = true;
                     VRSystem.EnableLeftCollider();
                     VRSystem.EnableRightCollider();
                     Laser.LeftLaser.enabled = true;
@@ -1043,7 +1039,7 @@ namespace HPVR
             var restart = GameObject.Instantiate(GameMenu.Singleton.Canvas.transform.GetChild(0).GetChild(0).GetChild(2).GetChild(1).gameObject);
             restart.transform.parent = GameMenu.Singleton.Canvas.transform.GetChild(0).GetChild(0).GetChild(2).transform;
             restart.transform.localScale = Vector3.one;
-            restart.transform.localPosition = new(0, -300, 0);
+            restart.transform.localPosition = new(0, -320, 0);
             restart.GetComponentInChildren<Text>().text = "Recalibrate Height";
             Button button = restart.GetComponent<Button>();
             button ??= restart.GetComponentInChildren<Button>();
@@ -1082,8 +1078,18 @@ namespace HPVR
             MelonLogger.Msg("Setting um canvases");
             UIManager.OnSceneChange();
             SetUpInGameCanvas();
-            SteamVRFade.Start(Color.clear, 0.8f);
+            ScreenFade.Singleton?.FadeIn();
 
+            DebugUIPlacements();
+        }
+
+        private static void DebugUIPlacements()
+        {
+            foreach (var uiComponent in UIManager.UIElements)
+            {
+                var ui = uiComponent.gameObject.GetComponent<UIElement>();
+                ui.SetDebugMesh("Floor02");
+            }
         }
 
         private void ScalePlayerToHMDHeight()
@@ -1225,7 +1231,6 @@ namespace HPVR
                         }
                         else if (canvas.transform?.parent?.name is "QuestPopup")
                         {
-                            //fix position is good, but quest name is offset to top left (also its rotated wrong)
                             canvas.transform.GetChild(0).localPosition = new Vector3(400 + 770, 500, 0);
                             canvas.transform.GetChild(0).localScale = new(2, 2, 2);
                             canvas.transform.GetChild(0).localEulerAngles = new(-15, 0, 0);
@@ -1241,7 +1246,7 @@ namespace HPVR
                             //canvas.MoveContents(new Vector3(-260, 0, 0));
                             canvas.transform.localScale *= 1.6f;
                             canvas.GetComponent<RectTransform>().pivot = new(0.7f, 0.5f);
-                            canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
+                            //canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
                         }
                         break;
 
@@ -1268,7 +1273,7 @@ namespace HPVR
                     case "DialogueCanvas":
                         Dialogue = canvas;
                         Dialogue.transform.localScale *= 1.5f;
-                        canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
+                        //canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
                         break;
                     case "RadialMenuCanvas":
                         UIManager.CanvasToIgnore.Add(canvas.name);
@@ -1415,10 +1420,11 @@ namespace HPVR
                                 rigid.useGravity = true;
                             }
                         }
-                        if(item.SpecialItemType == Il2CppEekEvents.Items.SpecialItemTypes.Door)
-                        {
-                            item.gameObject.AddComponent<DoorPhysicsInteractable>();
-                        }
+                    }
+                    if (item.GetIl2CppType() == Il2CppType.Of<Door>())
+                    {
+                        //MelonLogger.Msg("adding door to " + item.name);
+                        item.gameObject.AddComponent<DoorPhysicsInteractable>();
                     }
                 }
             }

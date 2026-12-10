@@ -81,7 +81,7 @@ namespace HPVR.Gameplay.Behaviours
             }
             //MelonLogger.Msg(hand.name + " hovering over " + gameObject.name);
 
-            if (lastInteract?.name == name && hand.uiInteractAction != null && hand.uiInteractAction.stateUp)
+            if (lastInteract?.name == name && hand.uiInteractAction != null && hand.uiInteractAction.stateUp && RadialMenu.Singleton._lastInteractedItem != interactiveItem)
             {
                 ToggleRadial(point, interactiveItem);
 

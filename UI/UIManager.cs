@@ -69,6 +69,7 @@ namespace HPVR.UI
         {
             if (!UpdateUIPos)
             {
+                //basically everything but game main
                 foreach (var canvas in canvasses)
                 {
                     canvas.transform.position = new(1, 1.4f, -8.3f - (OldCanvasSortOrder[canvas] * 0.0001f));

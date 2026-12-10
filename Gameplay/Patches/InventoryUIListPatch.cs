@@ -9,9 +9,7 @@ using Valve.VR.InteractionSystem;
 
 namespace HPVR.Gameplay.Patches
 {
-#if !VR_DISABLED
     [HarmonyPatch(typeof(InventoryUI), nameof(InventoryUI.PopulateList))]
-#endif
     internal class InventoryUIListPatch
     {
         [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "Called via reflection")]
@@ -37,6 +35,7 @@ namespace HPVR.Gameplay.Patches
                     var maybe = act.GetComponent<InventoryInteractable>();
                     if (maybe == null)
                     {
+                        MelonLogger.Msg("adding ivnentory interaction to " + act.name);
                         act.gameObject.AddComponent<InventoryInteractable>();
                         var ui = act.gameObject.GetComponent<UIElement>();
                         if (ui != null)

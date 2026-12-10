@@ -16,9 +16,6 @@ namespace HPVR.UI
     {
 #nullable disable
         Hand hand;
-#pragma warning disable IDE0051, IDE0044, CS0169 // we'll get a cool material from zigga :D
-        Material laserMaterial;
-#pragma warning restore IDE0051, IDE0044, CS0169 // Remove unused private members
         Transform LaserBeam;
         public Interactable pointingAt;
         Transform hitPoint;
@@ -140,22 +137,11 @@ namespace HPVR.UI
                 Awake();
                 return;
             }
-            if (LaserRoot == null)
+            if (!enabled || LaserRoot == null || otherLaser == null || LaserBeam == null || hitPoint == null)
             {
                 return;
             }
-            if (otherLaser == null)
-            {
-                return;
-            }
-            if (LaserBeam == null)
-            {
-                return;
-            }
-            if (hitPoint == null)
-            {
-                return;
-            }
+
             if (hand?.hoverLocked ?? false)
             {
                 NoLasers();
@@ -279,7 +265,7 @@ namespace HPVR.UI
                                     && otherLaser?.pointingAt == null
                                     && (RadialMenu.Singleton?.IsShowing ?? false))
             {
-                MelonLogger.Msg("make radial go away");
+                //MelonLogger.Msg("make radial go away");
                 RadialMenu.Singleton?.Toggle();
             }
         }

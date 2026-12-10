@@ -1,6 +1,7 @@
 ﻿using Il2CppEekCharacterEngine.Interaction;
 using MelonLoader;
 using UnityEngine;
+using Valve.VR;
 using Valve.VR.InteractionSystem;
 
 namespace HPVR.Gameplay.Behaviours
@@ -10,14 +11,18 @@ namespace HPVR.Gameplay.Behaviours
     {
         private Interactable? interactable = null;
 
-        private Door? item = null;
+        private Door? door = null;
 
         //-------------------------------------------------
         protected virtual void Awake()
         {
             interactable = GetComponent<Interactable>();
             interactable.HandHoverUpdate += HandHoverUpdate;
-            item = GetComponent<Door>();
+            door = GetComponent<Door>();
+            //if (door != null)
+            //{
+            //    MelonLogger.Msg("got Door");
+            //}
         }
 
         //-------------------------------------------------
@@ -26,30 +31,35 @@ namespace HPVR.Gameplay.Behaviours
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
             //we now get here
-            //MelonLogger.Msg("grabbable " + name + " update");
-            if (interactable == null)
+            //MelonLogger.Msg("door " + name + " update");
+            if (interactable == null || door == null)
             {
-                MelonLogger.Msg("interactable on " + name + " == null!!");
+                MelonLogger.Msg("interactable/door on " + name + " == null!!");
                 enabled = false;
                 return;
             }
 
-            GrabTypes startingGrabType = hand.GetGrabStarting();
-
-            if (interactable.attachedToHand == null && startingGrabType != GrabTypes.None)
+            if (SteamVRActions.hpvr_Grab.stateDown)
             {
-                //MelonLogger.Msg("checking if allowed to attach");
-                //MelonLogger.Msg($"inter: {laserPointingAt?.name} - {name}");
-                // only attach if not chosen via the laser, or at a very small distance
-                if (hand.IsHoveredByHand && item != null)
+                MelonLogger.Msg("trying door");
+                //if we are hovered, and can open/lock the door
+                if (hand.IsHoveredByHand)
                 {
-                    if (item.IsOpen)
+                    MelonLogger.Msg("door hovered");
+                    if (door.IsOpen)
                     {
-                        item.OnChooseInteraction("Close");
+                        MelonLogger.Msg("close door");
+                        door.OnChooseInteraction("Close");
                     }
-                    else
+                    else if (!door.IsLocked)
                     {
-                        item.OnChooseInteraction("Open");
+                        MelonLogger.Msg("open door");
+                        door.OnChooseInteraction("Open");
+                    }
+                    else //locked and closed
+                    {
+                        MelonLogger.Msg("sound");
+                        door.PlaySound(door.LockedTryToOpenSound);
                     }
                 }
             }

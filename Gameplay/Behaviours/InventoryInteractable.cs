@@ -52,7 +52,7 @@ namespace HPVR.Gameplay.Behaviours
                 return;
             }
 
-            if (hand.uiInteractAction != null && hand.uiInteractAction.stateUp)
+            if (hand.uiInteractAction != null && hand.uiInteractAction.stateDown)
             {
                 Vector3 point = Vector3.zero;
                 if (hand.handType == SteamVRInputSources.LeftHand)

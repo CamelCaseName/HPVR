@@ -8,6 +8,7 @@ using Il2CppEekCharacterEngine;
 using Il2CppEekCharacterEngine.Interaction;
 using Il2CppEekUI;
 using Il2CppInterop.Runtime;
+using Il2CppSystem.Runtime.Remoting.Messaging;
 using MelonLoader;
 using SteamVR_Melon.Standalone;
 using SteamXR_Melon;
@@ -49,7 +50,7 @@ namespace HPVR.VR
         private static string fallback_point = string.Empty;
         private static string fallback_relaxed = string.Empty;
         private static LayerMask defaultHandMask = LayerMask.GetMask("Default", "UI", "InteractiveItems", "InteractiveItemsHighlighted", "Ragdolls", "Ground", "Walls");
-        private static LayerMask defaultHoverMask = LayerMask.GetMask("Default", "InteractiveItems", "InteractiveItemsHighlighted");
+        private static LayerMask defaultHoverMask = LayerMask.GetMask("Default", "InteractiveItems", "InteractiveItemsHighlighted", "Doors");
         private static Vector3 hmdAbsoluteLastPosition = new();
         private static Vector3 hmdRotationPositionOffset = new();
         private static Vector3 vrCamPosition = new(0, 1.75f, 0);
@@ -143,9 +144,11 @@ namespace HPVR.VR
 
         public static void RotatePlayerby(float ang)
         {
-            UpdateHMDPositions();
+            //UpdateHMDPositions();
+            MelonLogger.Msg("rotating by" + angle);
             angle = ang;
             rotated = true;
+            //UpdateHMDPositions();
         }
 
         public static void SetUpSteamVRUnity()
@@ -765,7 +768,7 @@ namespace HPVR.VR
             lastControllerMove = Vector3.zero;
         }
 
-        private static void UpdateHMDPositions()
+        public static void UpdateHMDPositions()
         {
             float seconds = PredictSecondsFromNow() * 2;
             //MelonLogger.Msg("predictd seconds " + seconds);
@@ -850,6 +853,7 @@ namespace HPVR.VR
                 }
 
                 //during pause, try scroll if we have a scrollrect
+                //works
                 if (Time.timeScale <= 0.01f)
                 {
                     //MelonLogger.Msg("Move in pause, trying to scroll with left hand");
@@ -866,10 +870,10 @@ namespace HPVR.VR
                         {
                             continue;
                         }
-                        MelonLogger.Msg("canvas " + canvas.name + "/" + canvas.transform.parent.name + " enabled");
+                        //MelonLogger.Msg("canvas " + canvas.name + "/" + canvas.transform.parent.name + " enabled");
                         //MelonLogger.Msg("founds scrollview, scrolling");
-                        MelonLogger.Msg("current pos: "+ scrollview.verticalNormalizedPosition);
-                        MelonLogger.Msg("new pos: "+ scrollview.verticalNormalizedPosition + ScrollAmount);
+                        //MelonLogger.Msg("current pos: " + scrollview.verticalNormalizedPosition);
+                        //MelonLogger.Msg("new pos: " + scrollview.verticalNormalizedPosition + ScrollAmount);
                         scrollview.SetVerticalNormalizedPosition(scrollview.verticalNormalizedPosition + ScrollAmount);
                         break;
                     }
@@ -913,7 +917,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Inventory.onStateDown += (fromAction, fromSource) =>
             {
-                if (InventoryUI.Singleton == null)
+                if (InventoryUI.Singleton == null || HPVR.PlayerInCutScene)
                 {
                     return;
                 }
@@ -934,7 +938,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Memories.onStateDown += (fromAction, fromSource) =>
             {
-                if (OpportunityWindowManager.Singleton == null)
+                if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
                 {
                     return;
                 }
@@ -952,7 +956,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Opportunities.onStateDown += (fromAction, fromSource) =>
             {
-                if (OpportunityWindowManager.Singleton == null)
+                if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
                 {
                     return;
                 }
@@ -970,7 +974,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Self_Radial.onStateDown += (fromAction, fromSource) =>
             {
-                if (rotatedFrameCounter > 0)
+                if (rotatedFrameCounter > 0 || HPVR.PlayerInCutScene)
                 {
                     return;
                 }
@@ -984,7 +988,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_UI_Radial.onStateDown += (fromAction, fromSource) =>
             {
-                if (rotatedFrameCounter > 0)
+                if (rotatedFrameCounter > 0 || HPVR.PlayerInCutScene)
                 {
                     return;
                 }
@@ -1021,13 +1025,17 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Combat.onStateDown += (fromAction, fromSource) =>
             {
+                if (HPVR.PlayerInCutScene)
+                {
+                    return;
+                }
                 PlayerCharacter.Player?.OnCombatMode();
                 //PlayerCharacter.Player.Combat.CombatActive = 
             };
 
             SteamVRActions.hpvr_Crouch.onStateDown += (fromAction, fromSource) =>
             {
-                if (PlayerCharacter.Player == null)
+                if (PlayerCharacter.Player == null || HPVR.PlayerInCutScene)
                 {
                     return;
                 }
@@ -1036,7 +1044,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Flash.onStateDown += (fromAction, fromSource) =>
             {
-                if (PlayerCharacter.Player == null)
+                if (PlayerCharacter.Player == null || HPVR.PlayerInCutScene)
                 {
                     return;
                 }
@@ -1052,11 +1060,19 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Masturbate.onStateDown += (fromAction, fromSource) =>
             {
+                if (HPVR.PlayerInCutScene)
+                {
+                    return;
+                }
                 PlayerCharacter.Player?.OnMasturbate();
             };
 
             SteamVRActions.hpvr_Pee.onStateDown += (fromAction, fromSource) =>
             {
+                if (HPVR.PlayerInCutScene)
+                {
+                    return;
+                }
                 PlayerCharacter.Player?.OnPee();
             };
 
