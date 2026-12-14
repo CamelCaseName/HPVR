@@ -17,6 +17,7 @@ namespace HPVR.Gameplay.Behaviours
         private static Transform? radialCanvas;
         private Interactable? interactable = null;
         private InteractiveItem? interactiveItem = null;
+        private bool wasInteractedWithThisFrame;
 
         //-------------------------------------------------
         protected virtual void Awake()
@@ -60,18 +61,19 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
-            //hand sends vector zero, we only want laser interaction with coordinates (only on UI elements)
-            if (!posIsValid)
-            {
-                return;
-            }
             if (interactable == null || interactiveItem == null)
             {
                 MelonLogger.Msg("interactable on " + name + " == null!!");
                 enabled = false;
                 return;
             }
+            //we only want laser interaction 
+            if (interactable.WasSetByHand || wasInteractedWithThisFrame)
+            {
+                return;
+            }
 
+            wasInteractedWithThisFrame = true;
             Interactable? lastInteract = null;
             Vector3 point = Vector3.zero;
             if (hand.handType == SteamVRInputSources.LeftHand)
@@ -84,7 +86,7 @@ namespace HPVR.Gameplay.Behaviours
                 lastInteract = Laser.RightLaser.pointingAt;
                 point = Laser.RightLaser.LastHit.point;
             }
-            MelonLogger.Msg(name + ": " + hand.name + " hovering over " + gameObject.name + " - " + lastInteract?.name);
+            //MelonLogger.Msg(name + ": " + hand.name + " hovering over " + gameObject.name + " - " + lastInteract?.name);
 
             if (lastInteract?.name == name && hand.uiInteractAction != null && hand.uiInteractAction.stateDown)
             {
@@ -138,6 +140,11 @@ namespace HPVR.Gameplay.Behaviours
             }
             //invert distance else it shows flipped
             radialCanvas.rotation = camera.rotation;
+        }
+
+        protected virtual void Update()
+        {
+            wasInteractedWithThisFrame = false;
         }
     }
 }

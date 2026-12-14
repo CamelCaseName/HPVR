@@ -13,6 +13,7 @@ namespace HPVR.Gameplay.Behaviours
         private Interactable? interactable = null;
 
         private Door? door = null;
+        int i = 0;
 
         private bool wasInteractedWithThisFrame = false;
 
@@ -33,11 +34,6 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
-            //this gets called from the laser with the hit position, we only want hand which sends 0
-            if (posIsValid || wasInteractedWithThisFrame)
-            {
-                return;
-            }
             //we now get here
             //MelonLogger.Msg("door " + name + " update");
             if (interactable == null || door == null)
@@ -46,14 +42,19 @@ namespace HPVR.Gameplay.Behaviours
                 enabled = false;
                 return;
             }
-            //fix double interact on doors and characters??
+            MelonLogger.Msg($"{name} door update {i++}");
+            //this gets called from the laser without this value. only hands sets this
+            if (wasInteractedWithThisFrame)
+            {
+                MelonLogger.Msg("ran more than once this frame");
+                return;
+            }
+            wasInteractedWithThisFrame = true;
+            MelonLogger.Msg($"{name} first run this frame");
             if (hand.IsHoveredByHand && SteamVRActions.hpvr_Grab.stateDown)
             {
-                wasInteractedWithThisFrame = true;
                 MelonLogger.Msg("trying door " + name);
                 //if we are hovered, and can open/lock the door
-                //if (hand.IsHoveredByHand)
-                //{
                 MelonLogger.Msg("door hovered");
                 if (door.IsOpen)
                 {
@@ -70,16 +71,14 @@ namespace HPVR.Gameplay.Behaviours
                     MelonLogger.Msg("sound");
                     door.PlaySound(door.LockedTryToOpenSound);
                 }
-                //}
             }
         }
 
         protected virtual void Update()
         {
-            if (interactable == null)
-            { return; }
-
+            //MelonLogger.Msg("new frame, set to 0");
             wasInteractedWithThisFrame = false;
+            i = 0;
         }
     }
 }

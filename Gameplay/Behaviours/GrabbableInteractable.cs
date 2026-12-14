@@ -31,8 +31,8 @@ namespace HPVR.Gameplay.Behaviours
         {
             interactable = GetComponent<Interactable>();
             interactable.HandHoverUpdate += HandHoverUpdate;
-            interactable.OnAttachedToHand += OnAttachedToHand;
-            interactable.OnDetachedFromHand += OnDetachedFromHand;
+            //interactable.OnAttachedToHand += OnAttachedToHand;
+            //interactable.OnDetachedFromHand += OnDetachedFromHand;
             interactable.HandAttachedUpdate += HandAttachedUpdate;
             item = GetComponent<InteractiveItem>();
             rigidbody = gameObject.GetComponent<Rigidbody>();
@@ -43,10 +43,6 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
-            if (posIsValid || wasInteractedWithThisFrame)
-            {
-                return;
-            }
             //we now get here
             //MelonLogger.Msg("grabbable " + name + " update");
             if (interactable == null)
@@ -55,6 +51,11 @@ namespace HPVR.Gameplay.Behaviours
                 enabled = false;
                 return;
             }
+            if (wasInteractedWithThisFrame)
+            {
+                return;
+            }
+            wasInteractedWithThisFrame = true;
 
             GrabTypes startingGrabType = hand.GetGrabStarting();
 
@@ -94,7 +95,7 @@ namespace HPVR.Gameplay.Behaviours
             {
                 //dont work? item name is here, but we dont get a trigger from anyone
 
-                MelonLogger.Msg("currently holding " + item.DisplayName);
+                //MelonLogger.Msg("currently holding " + item.DisplayName);
                 PlayerCharacter.Player.OnItemGrabbed();
                 item.OnPlayerGrabbed();
                 IKInteraction.Singleton.OnPlayerTook(item);
@@ -133,7 +134,7 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void OnAttachedToHand(Hand hand)
         {
-            MelonLogger.Msg($"Attached: {hand.name}");
+            MelonLogger.Msg($"Attached {name}: {hand.name}");
         }
 
         //-------------------------------------------------
@@ -141,7 +142,7 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void OnDetachedFromHand(Hand hand)
         {
-            MelonLogger.Msg($"Detached: {hand.name}");
+            MelonLogger.Msg($"Detached {name}: {hand.name}");
         }
 
         //-------------------------------------------------
@@ -157,6 +158,7 @@ namespace HPVR.Gameplay.Behaviours
             //works
             if (item != null && SteamVRActions.hpvr_InteractUI.GetStateDown(hand.handType))
             {
+                //MelonLogger.Msg($"directly taking {name} into inventory");
                 hand.DetachObject(gameObject);
                 hand.HoverUnlock(interactable);
                 item.OnChooseInteraction("Take");
@@ -219,6 +221,7 @@ namespace HPVR.Gameplay.Behaviours
         {
             if (interactable == null)
             { return; }
+            wasInteractedWithThisFrame = false;
         }
     }
 }

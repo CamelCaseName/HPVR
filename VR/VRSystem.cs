@@ -913,6 +913,17 @@ namespace HPVR.VR
                     return;
                 }
                 GameMenu.Singleton.Toggle();
+                if (HPVR.PlayerInCutScene)
+                {
+                    if (GameMenu.Singleton.IsShowing)
+                    {
+                        HPVR.EnableLasers();
+                    }
+                    else
+                    {
+                        HPVR.DisableLasers();
+                    }
+                }
             };
 
             SteamVRActions.hpvr_Inventory.onStateDown += (fromAction, fromSource) =>

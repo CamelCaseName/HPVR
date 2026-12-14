@@ -1,5 +1,6 @@
 ﻿using HPVR.utils;
 using HPVR.VR;
+using Il2CppEekUI;
 using Il2CppInterop.Runtime;
 using Il2CppSimpleColorPicker.Scripts;
 using Il2CppTMPro;
@@ -102,7 +103,8 @@ namespace HPVR.UI
 
                         //MelonLogger.Msg("canvas " + canvas.name + " sort order: " + OldCanvasSortOrder[canvas]);
                         //move back or forth depending on canvas sort order. max is about 32k
-                        canvas.transform.position = SteamVRCamera.instance.transform.position + (SteamVRCamera.instance.transform.rotation * Vector3.forward * (1.6f + (OldCanvasSortOrder[canvas] / 350000)));
+                        int sortorder = (OldCanvasSortOrder[canvas] / 350000);
+                        canvas.transform.position = SteamVRCamera.instance.transform.position + (SteamVRCamera.instance.transform.rotation * Vector3.forward * (1.6f + sortorder));
                         canvas.transform.rotation = SteamVRCamera.instance.transform.rotation;
 
                         //update if we got a new child after setting the first one up

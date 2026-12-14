@@ -36,7 +36,7 @@ namespace HPVR.Gameplay.Behaviours
         private void OnHandHoverBegin(Hand hand, Vector2 pos, bool posIsValid)
         {
             //only go off the collider, so without hit pos
-            if (posIsValid)
+            if (!hand.IsHoveredByHand)
             {
                 return;
             }

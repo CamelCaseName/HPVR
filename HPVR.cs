@@ -11,6 +11,7 @@ using Il2CppEekCharacterEngine.Interaction;
 using Il2CppEekCharacterEngine.Interface;
 using Il2CppEekEvents;
 using Il2CppEekEvents.Helper;
+using Il2CppEekEvents.Quests;
 using Il2CppEekUI;
 using Il2CppHouseParty;
 using Il2CppHouseParty.Interface;
@@ -100,6 +101,7 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ////////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
+        ///////fix player hand and vr hand position offset, needs second person to set up
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo use headset movement in POV sex
         //todo only do arm IK in POV sex
@@ -381,7 +383,7 @@ namespace HPVR
 
         private static void OnRadialButtonSubmit(Button button)
         {
-            MelonLogger.Msg($"{RadialMenu.Singleton.IsShowing} {InteractionManager.Singleton.CurrentFocusedItem?.name}");
+            //MelonLogger.Msg($"{RadialMenu.Singleton.IsShowing} {InteractionManager.Singleton.CurrentFocusedItem?.name}");
             if (RadialMenu.Singleton.IsShowing && InteractionManager.Singleton.CurrentFocusedItem != null)
             {
                 var option = RadialMenu.Singleton.buttons.IndexOf(button);
@@ -392,7 +394,7 @@ namespace HPVR
                 var text = RadialMenu.Singleton._currentOptions[option].Item1;
                 if (RadialMenu.Singleton._currentOptions[option].Item2)
                 {
-                    MelonLogger.Msg("choosing " + option);
+                    //MelonLogger.Msg("choosing " + option);
                     var inter = InteractionManager.Singleton.CurrentFocusedItem.Cast<InteractiveItem>();
                     if (inter != null)
                     {
@@ -406,7 +408,7 @@ namespace HPVR
                 }
                 else
                 {
-                    MelonLogger.Msg("option " + option + " is greyed out");
+                    //MelonLogger.Msg("option " + option + " is greyed out");
                 }
             }
         }
@@ -422,12 +424,7 @@ namespace HPVR
                 {
                     cinemachineBrain.enabled = false;
                 }
-                Laser.LeftLaser.enabled = false;
-                Laser.RightLaser.enabled = false;
-                Laser.LeftLaser.NoLasers();
-                Laser.RightLaser.NoLasers();
-                VRSystem.DisableLeftCollider();
-                VRSystem.DisableRightCollider();
+                DisableLasers();
 
                 var tracks = Il2CppSystem.IO.MonoLinqHelper.ToArray(Director.playableAsset.outputs);
                 //int i = 0;
@@ -491,6 +488,16 @@ namespace HPVR
             {
                 justStarted = false;
             }
+        }
+
+        public static void DisableLasers()
+        {
+            Laser.LeftLaser.enabled = false;
+            Laser.RightLaser.enabled = false;
+            Laser.LeftLaser.NoLasers();
+            Laser.RightLaser.NoLasers();
+            VRSystem.DisableLeftCollider();
+            VRSystem.DisableRightCollider();
         }
 
         private static void SetUpPostProcessing()
@@ -658,7 +665,7 @@ namespace HPVR
                         {
                             //works :)
                             lastShot = i;
-                            MelonLogger.Msg("new shot active -> " + i + "after " + elapsed + " seconds");
+                            MelonLogger.Msg("new shot active -> " + i + " after " + elapsed + " seconds");
                             MelonLogger.Msg("moving to " + shot.Item3.position);
                             //move player such that the head is where the cam would be, and the angle around the y axis is the same
                             Player.instance.transform.position = new(shot.Item3.position.x, shot.Item3.position.y - (SteamVRCamera.instance.transform.position.y - Player.instance.transform.position.y), shot.Item3.position.z);
@@ -692,12 +699,21 @@ namespace HPVR
                         vrik!.solver.plantFeet = true;
                     }
                     PlayerCharacter.Player.Mecanim.Animator.stabilizeFeet = true;
-                    VRSystem.EnableLeftCollider();
-                    VRSystem.EnableRightCollider();
-                    Laser.LeftLaser.enabled = true;
-                    Laser.RightLaser.enabled = true;
+                    EnableLasers();
+                }
+                else if ((!GameMenu.Singleton?.IsShowing ?? false) && (Laser.LeftLaser?.enabled ?? false))
+                {
+                    HPVR.DisableLasers();
                 }
             }
+        }
+
+        public static void EnableLasers()
+        {
+            VRSystem.EnableLeftCollider();
+            VRSystem.EnableRightCollider();
+            Laser.LeftLaser.enabled = true;
+            Laser.RightLaser.enabled = true;
         }
 
         private void CheckAndBindPlayerHandsToVRHands()
@@ -1079,6 +1095,13 @@ namespace HPVR
             MelonLogger.Msg("Setting um canvases");
             UIManager.OnSceneChange();
             SetUpInGameCanvas();
+            //set up confirmationbox
+            foreach (var element in GameMenu.Singleton.ConfirmationBox.GetComponentsInChildren<UIElement>())
+            {
+                MelonLogger.Msg("making the " + element.name + " button bigger in z");
+                element.depth = 0.2f;
+            }
+
             ScreenFade.Singleton?.FadeIn();
 
             //DebugUIPlacements();
@@ -1239,9 +1262,16 @@ namespace HPVR
                             canvas.GetComponent<RectTransform>().pivot = new(0.25f, 0.0f);
                             canvas.transform.localScale *= 1.5f;
                             canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
-                            QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localPosition = new Vector3(200 + 770, 500, 0);
-                            QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localScale = new(3, 3, 3);
-                            QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localEulerAngles = new(-15, 0, 0);
+                            QuestHandler.Singleton._displayPrefab.transform.localPosition = new Vector3(200 + 770, 500, 0);
+                            QuestHandler.Singleton._displayPrefab.transform.localScale = new(3, 3, 3);
+                            QuestHandler.Singleton._displayPrefab.transform.localEulerAngles = new(-15, 0, 0);
+                            //QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localPosition = new(0, 0, 0);
+                            //QuestHandler.Singleton._displayPrefab.transform.GetChild(0).localEulerAngles = Vector3.zero;
+                            var title = QuestHandler.Singleton._displayPrefab.transform.GetChild(0);
+                            //MelonLogger.Msg(title.name); //is the tiles, so all good
+                            title.localEulerAngles = new(0, 180, 0);
+                            title.localPosition = new(80, 20, 0);
+                            title.localScale = Vector3.one;
                         }
                         else if (canvas.transform?.parent?.name is "Messages")
                         {

@@ -2,6 +2,7 @@
 using Il2CppInterop.Runtime.Injection;
 using Il2CppRootMotion.Dynamics;
 using MelonLoader;
+using System.Diagnostics.Metrics;
 using UnityEditor.Rendering.HighDefinition;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -190,6 +191,7 @@ namespace HPVR.UI
                     if (hand?.hoveringInteractable != interact && hand != null)
                     {
                         justEntered = true;
+                        interact.WasSetByHand = false;
                         hand.hoveringInteractable = interact;
                     }
                     pointingAt = interact;

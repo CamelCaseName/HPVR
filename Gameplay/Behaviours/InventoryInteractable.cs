@@ -13,6 +13,7 @@ namespace HPVR.Gameplay.Behaviours
     {
 
         private Interactable? interactable = null;
+        private bool wasInteractedWithThisFrame = false;
 
         //-------------------------------------------------
         protected virtual void Awake()
@@ -52,8 +53,15 @@ namespace HPVR.Gameplay.Behaviours
                 enabled = false;
                 return;
             }
+
+            if (wasInteractedWithThisFrame)
+            {
+                return;
+            }
+            wasInteractedWithThisFrame = true;
+
             //only do radial when signal comes from the laser
-            if (Laser.PointingAt == interactable && hand.uiInteractAction != null && hand.uiInteractAction.stateDown)
+            if (!hand.IsHoveredByHand && hand.uiInteractAction != null && hand.uiInteractAction.stateDown)
             {
                 Vector3 point = Vector3.zero;
                 if (hand.handType == SteamVRInputSources.LeftHand)
@@ -78,6 +86,7 @@ namespace HPVR.Gameplay.Behaviours
                 }
                 else
                 {
+                    //close ivnentory, add item to hand
                     InventoryUI.Singleton.Toggle();
                     //MelonLogger.Msg("discard");
                     item.gameObject.SetActive(true);
@@ -97,6 +106,12 @@ namespace HPVR.Gameplay.Behaviours
                     }
                 }
             }
+        }
+
+        //reset interaction tracker variable
+        protected virtual void Update()
+        {
+            wasInteractedWithThisFrame = false;
         }
     }
 }
