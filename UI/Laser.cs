@@ -265,7 +265,7 @@ namespace HPVR.UI
         private void CheckRadialShouldShow()
         {
             if ((HPVR.Instance?.inGameMain ?? false)
-                                    && ((hand.uiInteractAction != null && hand.uiInteractAction.stateDown) || (hand.otherHand?.uiInteractAction != null && hand.otherHand.uiInteractAction.stateDown))
+                                    && ((hand.uiInteractAction != null && hand.uiInteractAction.GetStateDown(hand.handType)) || (hand.otherHand?.uiInteractAction != null && hand.otherHand.uiInteractAction.GetStateDown(hand.otherHand.handType)))
                                     && otherLaser?.pointingAt == null
                                     && (RadialMenu.Singleton?.IsShowing ?? false))
             {

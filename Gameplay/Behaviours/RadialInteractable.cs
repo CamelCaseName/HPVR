@@ -61,7 +61,7 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void HandHoverUpdate(Hand hand, Vector2 pos, bool posIsValid)
         {
-            if (interactable == null || interactiveItem == null)
+            if (interactable == null || interactiveItem == null || hand.uiInteractAction == null)
             {
                 MelonLogger.Msg("interactable on " + name + " == null!!");
                 enabled = false;
@@ -88,7 +88,7 @@ namespace HPVR.Gameplay.Behaviours
             }
             //MelonLogger.Msg(name + ": " + hand.name + " hovering over " + gameObject.name + " - " + lastInteract?.name);
 
-            if (lastInteract?.name == name && hand.uiInteractAction != null && hand.uiInteractAction.stateDown)
+            if (lastInteract?.name == name  && hand.uiInteractAction.GetStateDown(hand.handType))
             {
                 ToggleRadial(point, interactiveItem);
 

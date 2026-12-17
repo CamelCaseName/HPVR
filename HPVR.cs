@@ -11,7 +11,6 @@ using Il2CppEekCharacterEngine.Interaction;
 using Il2CppEekCharacterEngine.Interface;
 using Il2CppEekEvents;
 using Il2CppEekEvents.Helper;
-using Il2CppEekEvents.Quests;
 using Il2CppEekUI;
 using Il2CppHouseParty;
 using Il2CppHouseParty.Interface;
@@ -75,6 +74,7 @@ namespace HPVR
         private Transform? RightHandRootBone;
         private bool setUpLateStartHook = false;
         private bool updatedCameraCull = false;
+        private bool questPopupOpen = false;
         // 0 = none, 1 = fxaa, 2 = smaa
         static HPVR()
         {
@@ -102,18 +102,19 @@ namespace HPVR
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ////////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
         ///////fix player hand and vr hand position offset, needs second person to set up
+        //
+        //todo move UI to hands instead of tied to head (dialogue ui to the left, text center top as overlay with slight grey background and responses on the bottom)
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo use headset movement in POV sex
         //todo only do arm IK in POV sex
         //todo use hand movement to masturbate
-        //todo (later) replace all getcomponent<type> with getcomponent(type)
+        //todo replace all getcomponent<type> with getcomponent(type) (and test it works haha)
         //todo (later) add support for the tablet
         //todo (later) add support for the in game camera
         //todo (later) add support for madisons phone
         //todo (later) add support for shake light
         //todo (later) only move fingers until they touch the object when holding stuff so we have automatic grip poses
         //todo (later) only actually grip item when two fingers reach it, see above
-        //todo (later) move UI to hands instead of tied to head
         //todo (later) add teleportation, maybe steamvrs teleportation component (involved)
         //todo (later) add compatibility for headset + xbox controller
         //todo (later) add support for compubrah button
@@ -339,6 +340,8 @@ namespace HPVR
                 }
 
                 OnCutsceneStart();
+
+                UpdateQuestPopup();
             }
             else if (inLoadingScreen)
             {
@@ -353,6 +356,34 @@ namespace HPVR
             else if (inMainMenu)
             {
                 //MelonLogger.Msg($"Zigga hmd {VRSystem.VrCamPosition.x}|{VRSystem.VrCamPosition.y}|{VRSystem.VrCamPosition.z}  {VRSystem.VrCamRotation.x}|{VRSystem.VrCamRotation.y}|{VRSystem.VrCamRotation.z}");
+            }
+        }
+
+        private void UpdateQuestPopup()
+        {
+            if (QuestHandler.Singleton == null)
+            {
+                return;
+            }
+
+            if (!questPopupOpen && QuestHandler.Singleton.IsShowing)
+            {
+                questPopupOpen = true;
+                int i = 0;
+                foreach (var quest in QuestHandler.Singleton._displays)
+                {
+                    //MelonLogger.Msg("fiing quest prefab " + quest.RectTransform.name);
+                    quest.RectTransform.transform.localPosition = new(0, -100 * i, 0);
+                    quest.RectTransform.transform.localEulerAngles = Vector3.zero;
+                    var title = quest.RectTransform.transform.GetChild(0);
+                    title.localEulerAngles = new(0, 0, 0);
+                    title.localPosition = new(80, 20, 0);
+                    title.localScale = Vector3.one;
+                }
+            }
+            else if (questPopupOpen && !QuestHandler.Singleton.IsShowing)
+            {
+                questPopupOpen = false;
             }
         }
 

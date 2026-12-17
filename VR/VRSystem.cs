@@ -17,6 +17,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+//using UnityEngine.XR;
 using Valve.VR;
 using Valve.VR.InteractionSystem;
 using Object = UnityEngine.Object;
@@ -71,8 +72,8 @@ namespace HPVR.VR
         public static bool Initialized { get; private set; }
 
         public static bool HandInputActive => leftHand.grabGripAction.stateDown
-            || leftHand.uiInteractAction.stateDown
-            || rightHand.grabGripAction.stateDown
+            || leftHand.uiInteractAction.GetStateDown(leftHand.handType)
+            || rightHand.uiInteractAction.GetStateDown(rightHand.handType)
             || rightHand.uiInteractAction.stateDown;
 
         public static Vector3 HmdAbsoluteLastPosition { get => hmdAbsoluteLastPosition; private set => hmdAbsoluteLastPosition = value; }

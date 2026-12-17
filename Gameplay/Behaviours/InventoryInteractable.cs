@@ -61,7 +61,7 @@ namespace HPVR.Gameplay.Behaviours
             wasInteractedWithThisFrame = true;
 
             //only do radial when signal comes from the laser
-            if (!hand.IsHoveredByHand && hand.uiInteractAction != null && hand.uiInteractAction.stateDown)
+            if (!hand.IsHoveredByHand && hand.uiInteractAction != null && hand.uiInteractAction.GetStateDown(hand.handType))
             {
                 Vector3 point = Vector3.zero;
                 if (hand.handType == SteamVRInputSources.LeftHand)
@@ -72,7 +72,7 @@ namespace HPVR.Gameplay.Behaviours
                 {
                     point = Laser.RightLaser.LastHit.point;
                 }
-                MelonLogger.Msg("Next toggling log is from inventoryinteractable");
+                //MelonLogger.Msg("Next toggling log is from inventoryinteractable");
                 RadialInteractable.ToggleRadial(point, ItemManager.GetItemByGameObjectName(gameObject.name));
             }
             if (hand.grabGripAction != null && hand.grabGripAction.stateDown)
