@@ -100,15 +100,16 @@ namespace HPVR
         public static HPVR? Instance { get; private set; }
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
-        ////////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
+        ///////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
         ///////fix player hand and vr hand position offset, needs second person to set up
-        //
+        ///////todo get dropdowns working. 
+        //we can get the dropdown rect via its hierarchy, as well as all elements.
+        //same for the blocker, which registers when we click outside of the dropdown.
         //todo move UI to hands instead of tied to head (dialogue ui to the left, text center top as overlay with slight grey background and responses on the bottom)
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo use headset movement in POV sex
         //todo only do arm IK in POV sex
         //todo use hand movement to masturbate
-        //todo replace all getcomponent<type> with getcomponent(type) (and test it works haha)
         //todo (later) add support for the tablet
         //todo (later) add support for the in game camera
         //todo (later) add support for madisons phone
@@ -322,9 +323,11 @@ namespace HPVR
                     UpdateCameraCulling();
                 }
 
-                UpdateInteractiveItems();
-                UpdateNPCs();
-
+                if (GameMainLateStarted)
+                {
+                    UpdateInteractiveItems();
+                    UpdateNPCs();
+                }
                 if (interactionCanvas != null)
                 {
                     UpdateInteractionCanvas();
@@ -1024,6 +1027,7 @@ namespace HPVR
         {
             MelonLogger.Msg("late start");
             GameMainLateStarted = true;
+            Items.Clear();
 
             CreateHouseBoundaryFixes();
             UpdateInteractiveItems();
@@ -1137,6 +1141,7 @@ namespace HPVR
 
             //DebugUIPlacements();
         }
+
 
         private static void DebugUIPlacements()
         {
@@ -1442,7 +1447,7 @@ namespace HPVR
                 {
                     continue;
                 }
-                if (!Items.Contains(item))
+                if (!Items.Contains(item) && item.GetComponent<Interactable>() == null)
                 {
                     //MelonLogger.Msg("iteminteractable checking: " + item.name + ":" + item.SpecialItemType.ToString());
                     Items.Add(item);

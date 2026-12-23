@@ -29,12 +29,12 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         protected virtual void Awake()
         {
-            interactable = GetComponent<Interactable>();
+            interactable =this.GetComponent<Interactable>();
             interactable.HandHoverUpdate += HandHoverUpdate;
             //interactable.OnAttachedToHand += OnAttachedToHand;
             //interactable.OnDetachedFromHand += OnDetachedFromHand;
             interactable.HandAttachedUpdate += HandAttachedUpdate;
-            item = GetComponent<InteractiveItem>();
+            item =this.GetComponent<InteractiveItem>();
             rigidbody = gameObject.GetComponent<Rigidbody>();
         }
 
@@ -195,8 +195,15 @@ namespace HPVR.Gameplay.Behaviours
                 //MelonLogger.Msg($"let go of {gameObject.name} with speed: {speed.x} {speed.y} {speed.z}");
                 if (rigidbody != null)
                 {
-                    rigidbody.velocity = speed / Time.deltaTime;
-                    rigidbody.angularVelocity = angularSpeed / Time.deltaTime;
+                    try
+                    {
+                        rigidbody.velocity = speed / Time.deltaTime;
+                        rigidbody.angularVelocity = angularSpeed / Time.deltaTime;
+                    }
+                    catch (Exception e)
+                    {
+                        MelonLogger.Msg("Exception during item throw " + e);
+                    }
                 }
                 //remove item from currently holding
                 if (item != null && IKInteraction.Singleton != null)

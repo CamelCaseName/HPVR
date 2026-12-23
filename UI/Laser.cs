@@ -35,7 +35,7 @@ namespace HPVR.UI
 
         protected void Awake()
         {
-            hand = GetComponent<Hand>();
+            hand =this.GetComponent<Hand>();
             if (hand == null)
             {
                 return;

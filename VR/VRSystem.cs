@@ -10,6 +10,7 @@ using Il2CppEekUI;
 using Il2CppInterop.Runtime;
 using Il2CppSystem.Runtime.Remoting.Messaging;
 using MelonLoader;
+using SteamVR_Melon;
 using SteamVR_Melon.Standalone;
 using SteamXR_Melon;
 using System.Reflection;
@@ -51,7 +52,7 @@ namespace HPVR.VR
         private static string fallback_point = string.Empty;
         private static string fallback_relaxed = string.Empty;
         private static LayerMask defaultHandMask = LayerMask.GetMask("Default", "UI", "InteractiveItems", "InteractiveItemsHighlighted", "Ragdolls", "Ground", "Walls");
-        private static LayerMask defaultHoverMask = LayerMask.GetMask("Default", "InteractiveItems", "InteractiveItemsHighlighted", "Doors");
+        private static LayerMask defaultHoverMask = LayerMask.GetMask("Default", "InteractiveItems", "InteractiveItemsHighlighted", "Doors", "Walls", "Characters", "Ragdolls"); //doors is a layer, but some doors are on walls
         private static Vector3 hmdAbsoluteLastPosition = new();
         private static Vector3 hmdRotationPositionOffset = new();
         private static Vector3 vrCamPosition = new(0, 1.75f, 0);
@@ -852,10 +853,12 @@ namespace HPVR.VR
                 {
                     lastControllerMove = Vector3.zero;
                 }
-
+                //todo have to change this so that we have our own axis for this input. or move it to a canvas component,
+                //that gets the position update from the pointer from its children. so we press and hold, and that moving pointer is our scroll value
+                //moving this to a component on the canvas might be the best way
                 //during pause, try scroll if we have a scrollrect
                 //works
-                if (Time.timeScale <= 0.01f)
+                if (Time.timeScale <= 0.01f || (HPVR.Instance?.inMainMenu ?? false))
                 {
                     //MelonLogger.Msg("Move in pause, trying to scroll with left hand");
                     var ScrollAmount = axis.y / 30;

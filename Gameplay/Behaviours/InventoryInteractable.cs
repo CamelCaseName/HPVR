@@ -19,7 +19,7 @@ namespace HPVR.Gameplay.Behaviours
         protected virtual void Awake()
         {
             //we can get the item name from the transform name and get the item object with that
-            interactable = GetComponent<Interactable>();
+            interactable =this.GetComponent<Interactable>();
             interactable.HandHoverUpdate += HandHoverUpdate;
             interactable.OnHandHoverBegin += OnHandHoverBegin;
             interactable.OnHandHoverEnd += OnHandHoverEnd;

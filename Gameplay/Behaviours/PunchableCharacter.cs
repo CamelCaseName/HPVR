@@ -22,9 +22,9 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         protected virtual void Awake()
         {
-            interactable = GetComponent<Interactable>();
-            interactiveItem = GetComponent<InteractiveItem>();
-            npc = GetComponent<NonPlayerCharacter>();
+            interactable =this.GetComponent<Interactable>();
+            interactiveItem =this.GetComponent<InteractiveItem>();
+            npc =this.GetComponent<NonPlayerCharacter>();
             interactable.HandHoverUpdate += HandHoverUpdate;
             interactable.OnHandHoverBegin += OnHandHoverBegin;
             interactable.OnHandHoverEnd += OnHandHoverEnd;
