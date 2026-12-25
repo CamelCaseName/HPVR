@@ -101,12 +101,16 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ///////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
-        ///////fix player hand and vr hand position offset, needs second person to set up
         ///////todo get dropdowns working. 
         //we can get the dropdown rect via its hierarchy, as well as all elements.
         //same for the blocker, which registers when we click outside of the dropdown.
         //todo move UI to hands instead of tied to head (dialogue ui to the left, text center top as overlay with slight grey background and responses on the bottom)
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
+
+
+        //Go into Steam VR Settings, Video, show advanced options, disable "Pause VR When Headset is Idle".
+
+
         //todo use headset movement in POV sex
         //todo only do arm IK in POV sex
         //todo use hand movement to masturbate
@@ -825,16 +829,19 @@ namespace HPVR
             MelonLogger.Msg("Setting up VRIK Targets");
             var vriklHand = Object.Instantiate(PlayerCharacter.Player.lHand);
             vriklHand.parent = Player.instance.leftHand.GetComponent<HandPhysics>().handCollider.transform;
-            vriklHand.localRotation = Quaternion.Euler(325, 0, 72);
-            vriklHand.localPosition = new(0, 0.09f, 0.092f);
+            vriklHand.localRotation = Quaternion.Euler(300f, 9.5654f, 69.3565f);
+            vriklHand.localPosition = new(0.0138f, 0.0018f, 0.0131f);
+
             var vrikrHand = Object.Instantiate(PlayerCharacter.Player.rHand);
             vrikrHand.parent = Player.instance.rightHand.GetComponent<HandPhysics>().handCollider.transform;
-            vrikrHand.localRotation = Quaternion.Euler(325, 0, 275);
-            vrikrHand.localPosition = new(0, 0.09f, 0.092f);
+            vrikrHand.localRotation = Quaternion.Euler(300f, 345.7421f, 285.8604f);
+            vrikrHand.localPosition = new(0.0007f, 0.0027f, 0.0031f);
+
             var vrikneck = Object.Instantiate(PlayerCharacter.Player.Head);
             vrikneck.parent = Player.instance.hmdTransform;
             vrikneck.localRotation = Quaternion.Euler(0, 0, 0);
             vrikneck.localPosition = new(0, -0.05f, -0.12f);
+
             PlayerModelheight = PlayerCharacter.Player.Gender == Genders.Female ? 1.75f : 1.8f;
             Object.DestroyImmediate(vrikneck.GetChild(6).gameObject);
             Object.DestroyImmediate(vrikneck.GetChild(5).gameObject);
@@ -843,6 +850,10 @@ namespace HPVR
             Object.DestroyImmediate(vrikneck.GetChild(2).gameObject);
             Object.DestroyImmediate(vrikneck.GetChild(1).gameObject);
             Object.DestroyImmediate(vrikneck.GetChild(0).gameObject);
+            Object.DestroyImmediate(Player.instance.hmdTransform.GetChild(5).gameObject);
+            Object.DestroyImmediate(Player.instance.hmdTransform.GetChild(2).gameObject);
+            Object.DestroyImmediate(Player.instance.hmdTransform.GetChild(1).gameObject);
+            Object.DestroyImmediate(Player.instance.hmdTransform.GetChild(0).gameObject);
 
             MelonLogger.Msg("Setting up VRIK");
             PlayerCharacter.Player.FinalIK._enabled = false;
@@ -1025,6 +1036,7 @@ namespace HPVR
 
         private void GameMainLateStart()
         {
+            ScreenFade.Singleton.enabled = true;
             MelonLogger.Msg("late start");
             GameMainLateStarted = true;
             Items.Clear();
@@ -1139,9 +1151,13 @@ namespace HPVR
 
             ScreenFade.Singleton?.FadeIn();
 
+            GameManager.add_OnGameOver(new Action(() =>
+            {
+                ScreenFade.Singleton.enabled = false;
+            }));
+
             //DebugUIPlacements();
         }
-
 
         private static void DebugUIPlacements()
         {

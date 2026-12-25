@@ -9,6 +9,7 @@ using Valve.VR.InteractionSystem;
 namespace HPVR.Gameplay.Behaviours
 {
     //todo add similar component for butt and chest grabs
+    //todo add similar component for clothing items. just use a simplified bounding box or so for the region, then run the respective game clothing event so its all handled right
     [RegisterTypeInIl2Cpp]
     internal class GrabbableInteractable : MonoBehaviour
     {

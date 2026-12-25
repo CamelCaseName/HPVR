@@ -257,8 +257,6 @@ namespace HPVR.UI
             UpdateUIPositions();
 
             //todo sliders are found and they trigger to 0 on click, have to investigate their original unity classes
-            //todo the dropdowns drop down, but the colliders behind still trigger. also the dropdowns collider is not correctly adjusted to the new size
-            //todo the scrollviews block the rest with their colliders, only enable those which would be visible
             //see simplecolorpicker 
             //also in the customization environment things are offset
 
