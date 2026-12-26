@@ -853,35 +853,6 @@ namespace HPVR.VR
                 {
                     lastControllerMove = Vector3.zero;
                 }
-                //todo have to change this so that we have our own axis for this input. or move it to a canvas component,
-                //that gets the position update from the pointer from its children. so we press and hold, and that moving pointer is our scroll value
-                //moving this to a component on the canvas might be the best way
-                //during pause, try scroll if we have a scrollrect
-                //works
-                if (Time.timeScale <= 0.01f || (HPVR.Instance?.inMainMenu ?? false))
-                {
-                    //MelonLogger.Msg("Move in pause, trying to scroll with left hand");
-                    var ScrollAmount = axis.y / 30;
-                    //MelonLogger.Msg("scroll by " + ScrollAmount);
-                    foreach (var canvas in UIManager.canvasses)
-                    {
-                        if (!(canvas?.gameObject.active ?? false))
-                        {
-                            continue;
-                        }
-                        var scrollview = canvas.GetComponentInChildren<ScrollRect>();
-                        if (scrollview == null || !scrollview.enabled)
-                        {
-                            continue;
-                        }
-                        //MelonLogger.Msg("canvas " + canvas.name + "/" + canvas.transform.parent.name + " enabled");
-                        //MelonLogger.Msg("founds scrollview, scrolling");
-                        //MelonLogger.Msg("current pos: " + scrollview.verticalNormalizedPosition);
-                        //MelonLogger.Msg("new pos: " + scrollview.verticalNormalizedPosition + ScrollAmount);
-                        scrollview.SetVerticalNormalizedPosition(scrollview.verticalNormalizedPosition + ScrollAmount);
-                        break;
-                    }
-                }
             };
 
             SteamVRActions.hpvr_SnapTurnLeft.onStateDown += (fromAction, fromSource) =>
@@ -891,7 +862,6 @@ namespace HPVR.VR
                     return;
                 }
                 //MelonLogger.Msg("rotate left");
-                //vrPlayer.transform.rotation *= Quaternion.AngleAxis(-45, Vector3.up);
                 rotatedFrameCounter = 3;
                 angle = -45;
                 rotated = true;
@@ -904,10 +874,26 @@ namespace HPVR.VR
                     return;
                 }
                 //MelonLogger.Msg("rotate right");
-                //vrPlayer.transform.rotation *= Quaternion.AngleAxis(45, Vector3.up);
                 rotatedFrameCounter = 3;
                 angle = 45;
                 rotated = true;
+            };
+
+            SteamVRActions.hpvr_SmoothTurn.onAxis += (fromAction, fromSource, axis, delta) =>
+            {
+                if (rotatedFrameCounter > 0)
+                {
+                    return;
+                }
+                MelonLogger.Msg($"rotate smooth {axis}");
+                //rotatedFrameCounter = 3;
+                angle = axis * 5; //todo (later) set scale right
+                rotated = true;
+            };
+
+            SteamVRActions.hpvr_Scroll.onAxis += (fromAction, fromSource, axis, delta) =>
+            {
+                //MelonLogger.Msg($"scroll {newAxis}");
             };
 
             SteamVRActions.hpvr_GameMenu.onStateDown += (fromAction, fromSource) =>
@@ -953,14 +939,18 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Memories.onStateDown += (fromAction, fromSource) =>
             {
+                //MelonLogger.Msg("OnMemories");
                 if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
                 {
                     return;
                 }
-                OpportunityWindowManager.Singleton.OnMemories();
-                OpportunityWindowManager.Singleton.Toggle();
                 if (OpportunityWindowManager.Singleton.IsShowing)
                 {
+                    OpportunityWindowManager.Singleton.Toggle();
+                }
+                else
+                {
+                    OpportunityWindowManager.Singleton.ShowMemories();
                     var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
                     foreach (var child in childs)
                     {
@@ -970,21 +960,35 @@ namespace HPVR.VR
             };
 
             SteamVRActions.hpvr_Opportunities.onStateDown += (fromAction, fromSource) =>
+                {
+                    MelonLogger.Msg("OnOpprtunities");
+                    if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
+                    {
+                        return;
+                    }
+                    if (OpportunityWindowManager.Singleton.IsShowing)
+                    {
+                        OpportunityWindowManager.Singleton.Toggle();
+                    }
+                    else
+                    {
+                        OpportunityWindowManager.Singleton.ShowOpportunities();
+                        var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
+                        foreach (var child in childs)
+                        {
+                            child.transform.localEulerAngles = Vector3.zero;
+                        }
+                    }
+                };
+
+            SteamVRActions.hpvr_Console.onStateDown += (fromAction, fromSource) =>
             {
-                if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
+                MelonLogger.Msg("OnConsole");
+                if (DebugConsole.Singleton == null)
                 {
                     return;
                 }
-                OpportunityWindowManager.Singleton.OnOpportunity();
-                OpportunityWindowManager.Singleton.Toggle();
-                if (OpportunityWindowManager.Singleton.IsShowing)
-                {
-                    var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
-                    foreach (var child in childs)
-                    {
-                        child.transform.localEulerAngles = Vector3.zero;
-                    }
-                }
+                DebugConsole.Singleton.Toggle();
             };
 
             SteamVRActions.hpvr_Self_Radial.onStateDown += (fromAction, fromSource) =>
@@ -1055,6 +1059,7 @@ namespace HPVR.VR
                     return;
                 }
                 PlayerCharacter.Player.IsCrouching = !PlayerCharacter.Player.IsCrouching;
+                //todo (later) add an indicator that you are actually crouching so we dont forget. maybe we can like scale the player smaller?
             };
 
             SteamVRActions.hpvr_Flash.onStateDown += (fromAction, fromSource) =>

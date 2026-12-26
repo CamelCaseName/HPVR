@@ -202,15 +202,15 @@ SerializeReferenceClassIdentifiers:
 - AssemblyName: SteamVR
   ClassName: Valve.VR.SteamVRActionset
 - AssemblyName: SteamVR
-  ClassName: Valve.VR.SteamVR_Action_Boolean
+  ClassName: Valve.VR.SteamVRActionBoolean
 - AssemblyName: SteamVR
-  ClassName: Valve.VR.SteamVR_Action_Pose
+  ClassName: Valve.VR.SteamVRActionPose
 - AssemblyName: SteamVR
-  ClassName: Valve.VR.SteamVR_Action_Single
+  ClassName: Valve.VR.SteamVRActionSingle
 - AssemblyName: SteamVR
-  ClassName: Valve.VR.SteamVR_Action_Skeleton
+  ClassName: Valve.VR.SteamVRActionSkeleton
 - AssemblyName: SteamVR
-  ClassName: Valve.VR.SteamVR_Action_Vibration
+  ClassName: Valve.VR.SteamVRActionVibration
 - AssemblyName: SteamVR
   ClassName: Valve.VR.SteamVR_Behaviour_PoseEvent
 - AssemblyName: SteamVR

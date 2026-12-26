@@ -2,7 +2,8 @@
   "actions": [
     {
       "name": "/actions/hpvr/in/InteractUI",
-      "type": "boolean"
+      "type": "boolean",
+      "requirement": "mandatory"
     },
     {
       "name": "/actions/hpvr/in/Pose",
@@ -95,6 +96,20 @@
       "requirement": "mandatory"
     },
     {
+      "name": "/actions/hpvr/in/Scroll",
+      "type": "vector1"
+    },
+    {
+      "name": "/actions/hpvr/in/Console",
+      "type": "boolean",
+      "requirement": "optional"
+    },
+    {
+      "name": "/actions/hpvr/in/SmoothTurn",
+      "type": "vector1",
+      "requirement": "optional"
+    },
+    {
       "name": "/actions/hpvr/out/LeftHaptic",
       "type": "vibration"
     },
@@ -109,7 +124,7 @@
       "usage": "leftright"
     }
   ],
-  "hpvr_bindings": [
+  "default_bindings": [
     {
       "controller_type": "frame_controller",
       "binding_url": "bindings_frame.json"

@@ -1,7 +1,7 @@
 {
    "action_manifest_version" : 0,
    "alias_info" : {},
-   "app_key" : "application.generated.unity.hpvr2.exe",
+   "app_key" : "application.generated.unity.houseparty.exe",
    "bindings" : {
       "/actions/buggy" : {
          "chords" : [],
@@ -142,6 +142,7 @@
                },
                "mode" : "dpad",
                "parameters" : {
+                  "overlap_pct" : "0",
                   "sub_mode" : "touch"
                },
                "path" : "/user/hand/right/input/joystick"
@@ -175,6 +176,30 @@
                "mode" : "button",
                "parameters" : {},
                "path" : "/user/hand/right/input/b"
+            },
+            {
+               "inputs" : {
+                  "value" : {
+                     "output" : "/actions/hpvr/in/scroll"
+                  }
+               },
+               "mode" : "scalar_constant",
+               "parameters" : {
+                  "on/x" : "-0.5"
+               },
+               "path" : "/user/hand/left/input/thumbrest"
+            },
+            {
+               "inputs" : {
+                  "value" : {
+                     "output" : "/actions/hpvr/in/scroll"
+                  }
+               },
+               "mode" : "scalar_constant",
+               "parameters" : {
+                  "on/x" : "0.5"
+               },
+               "path" : "/user/hand/right/input/thumbrest"
             }
          ]
       },
