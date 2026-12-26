@@ -74,7 +74,7 @@ namespace HPVR
         private Transform? RightHandRootBone;
         private bool setUpLateStartHook = false;
         private bool updatedCameraCull = false;
-        private bool questPopupOpen = false;
+        private static Vector3 opportunityOffset = new(-50, -55, 0);
         // 0 = none, 1 = fxaa, 2 = smaa
         static HPVR()
         {
@@ -104,9 +104,6 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ///////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
-        ///////todo get dropdowns working. 
-        //we can get the dropdown rect via its hierarchy, as well as all elements.
-        //same for the blocker, which registers when we click outside of the dropdown.
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo fight and grab wihtout vr mod and save debug log.
         //if nothing in there, we might need to use a handle gameevent prefix patch or sth
@@ -217,8 +214,8 @@ namespace HPVR
                 Player.instance.rightHand.useFingerJointHover = false;
                 Player.instance.rightHand.Hide();
 
-                Laser.LeftLaser.SetLaserStartPosition(new(-0.0105f, -0.0927f, 0.3104f), new(70, 0, 0));
-                Laser.RightLaser.SetLaserStartPosition(new(0.0105f, -0.0927f, 0.3104f), new(70, 0, 0));
+                //Laser.LeftLaser.SetLaserStartPosition(new(-0.0105f, -0.0927f, 0.3104f), new(70, 0, 0));
+                //Laser.RightLaser.SetLaserStartPosition(new(0.0105f, -0.0927f, 0.3104f), new(70, 0, 0));
             }
             else if (inMainMenu)
             {
@@ -293,12 +290,12 @@ namespace HPVR
                 if (Laser.LeftLaser != null)
                 {
                     Laser.LeftLaser.LaserMask = Laser.DefaultLaserMask;
-                    Laser.LeftLaser.ResetLaserStartPosition();
+                    //Laser.LeftLaser.ResetLaserStartPosition();
                 }
                 if (Laser.RightLaser != null)
                 {
                     Laser.RightLaser.LaserMask = Laser.DefaultLaserMask;
-                    Laser.RightLaser.ResetLaserStartPosition();
+                    //Laser.RightLaser.ResetLaserStartPosition();
                 }
                 SteamVRFade.Start(Color.clear, 0.2f);
             }
@@ -349,6 +346,7 @@ namespace HPVR
                 OnCutsceneStart();
 
                 UpdateQuestPopup();
+                UpdateOpportunityWindow();
             }
             else if (inLoadingScreen)
             {
@@ -366,6 +364,29 @@ namespace HPVR
             }
         }
 
+        private static void UpdateOpportunityWindow()
+        {
+            if (OpportunityWindowManager.Singleton?.IsShowing ?? false)
+            {
+                foreach (var opp in OpportunityWindowManager.Singleton._opportunitiesOnDisplay)
+                {
+                    //MelonLogger.Msg("Opportunity: " + opp.name + "/" + opp.transform.parent.name + "/" + opp.transform.parent.parent.name + "/" + opp.transform.parent.parent.parent.name);
+                    /*
+[20:25:28.158] [HPVR] Opportunity: OpportunityClone(Clone)/Content/Viewport/OpportunityScrollView
+[20:25:28.159] [HPVR] Opportunity: DividerPrefab(Clone)/Content/Viewport/OpportunityScrollView
+[20:25:28.159] [HPVR] Opportunity: OpportunityClone(Clone)/Content/Viewport/OpportunityScrollView
+[20:25:28.173] [HPVR] Opportunity: OpportunityClone(Clone)/Content/Viewport/OpportunityScrollView
+[20:25:28.174] [HPVR] Opportunity: DividerPrefab(Clone)/Content/Viewport/OpportunityScrollView
+[20:25:28.174] [HPVR] Opportunity: OpportunityClone(Clone)/Content/Viewport/OpportunityScrollView
+*/
+                    if (opp.name.StartsWith("Opportunity"))
+                    {
+                        opp.transform.GetChild(0).localPosition = opportunityOffset;
+                    }
+                }
+            }
+        }
+
         private void UpdateQuestPopup()
         {
             if (QuestHandler.Singleton == null)
@@ -373,24 +394,18 @@ namespace HPVR
                 return;
             }
 
-            if (!questPopupOpen && QuestHandler.Singleton.IsShowing)
+            if (QuestHandler.Singleton.IsShowing)
             {
-                questPopupOpen = true;
                 int i = 0;
                 foreach (var quest in QuestHandler.Singleton._displays)
                 {
-                    //MelonLogger.Msg("fiing quest prefab " + quest.RectTransform.name);
-                    quest.RectTransform.transform.localPosition = new(0, -100 * i, 0);
-                    quest.RectTransform.transform.localEulerAngles = Vector3.zero;
+                    quest.RectTransform.transform.localPosition = new(-400, -100 * i++, 0);
+                    quest.RectTransform.transform.localEulerAngles = new(0, -10, 0);
                     var title = quest.RectTransform.transform.GetChild(0);
-                    title.localEulerAngles = new(0, 0, 0);
+                    title.localEulerAngles = new(0, 180, 0);
                     title.localPosition = new(80, 20, 0);
-                    title.localScale = Vector3.one;
+                    title.localScale = new(1.3f, 1.3f, 1.3f);
                 }
-            }
-            else if (questPopupOpen && !QuestHandler.Singleton.IsShowing)
-            {
-                questPopupOpen = false;
             }
         }
 
@@ -940,7 +955,8 @@ namespace HPVR
             lRing2.localPosition = new(-0.037f, -0.0019f, 0.0149f);
             var lRing3 = new GameObject("lRing3").transform;
             lRing3.parent = lRing2;
-            lRing3.localRotation = Quaternion.Euler(12.2844f, 66.7195f, 16.3946f);
+            //maybe 6 not 66
+            lRing3.localRotation = Quaternion.Euler(12.2844f, 6.7195f, 16.3946f);
             lRing3.localPosition = new(-0.0202f, -0.0013f, 0.0085f);
             var lThumb1 = new GameObject("lThumb1").transform;
             lThumb1.parent = LeftHandOpen;
@@ -1408,7 +1424,7 @@ namespace HPVR
             {
                 if (DialogueSpeaker != null && VRSystem.MovementEnabled)
                 {
-                    if (DistanceEvaluator.EvaluateOne(DialogueSpeaker.gameObject, SteamVRCamera.instance.gameObject, 2.2f, GreaterThanLessThanEquations.GreaterThan))
+                    if (DistanceEvaluator.EvaluateOne(DialogueSpeaker.gameObject, SteamVRCamera.instance.gameObject, 3f, GreaterThanLessThanEquations.GreaterThan))
                     {
                         //MelonLogger.Msg("more than 2.2f away");
                         VRSystem.MovementEnabled = false;
@@ -1587,11 +1603,24 @@ namespace HPVR
 
             //rthumb1.rotation = default rot * Player.instance.leftHand.skeleton.thumbCurl;
             Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float> leftCurls;
-            if (Player.instance.leftHand.skeleton != null)
+            try
             {
-                leftCurls = Player.instance.leftHand.skeleton.fingerCurls;
+                if (Player.instance.leftHand.skeleton != null)
+                {
+                    leftCurls = Player.instance.leftHand.skeleton.fingerCurls;
+                }
+                else
+                {
+                    //MelonLogger.Msg("we have no skeleton for the left");
+                    leftCurls = new(new float[] {
+                    (SteamVRActions.hpvr_Move.delta != Vector2.zero || SteamVRActions.hpvr_GameMenu.GetState(SteamVRInputSources.LeftHand) || SteamVRActions.hpvr_Pee.state || SteamVRActions.hpvr_Masturbate.state ) ? 1 : 0,
+                    SteamVRActions.hpvr_InteractUI.GetState(SteamVRInputSources.LeftHand) ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0 });
+                }
             }
-            else
+            catch
             {
                 //MelonLogger.Msg("we have no skeleton for the left");
                 leftCurls = new(new float[] {
@@ -1618,13 +1647,26 @@ namespace HPVR
             LeftHandRootBone.GetChild(2).GetChild(0).GetChild(0).localRotation = Quaternion.Euler(LeftHandOpen.GetChild(2).GetChild(0).GetChild(0).localEulerAngles + (leftHandThumbRotation * leftCurls[0]));
 
             Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float> rightCurls;
-            if (Player.instance.rightHand.skeleton != null)
+            try
             {
-                rightCurls = Player.instance.rightHand.skeleton.fingerCurls;
+                if (Player.instance.rightHand.skeleton != null)
+                {
+                    rightCurls = Player.instance.rightHand.skeleton.fingerCurls;
+                }
+                else
+                {
+                    //MelonLogger.Msg("we have no skeleton for the rgith");
+                    rightCurls = new(new float[] {
+                    (SteamVRActions.hpvr_Flash.state ||SteamVRActions.hpvr_SnapTurnLeft.state ||SteamVRActions.hpvr_SnapTurnRight.state ||SteamVRActions.hpvr_UI_Radial.state ||SteamVRActions.hpvr_Self_Radial.state ||
+                    SteamVRActions.hpvr_GameMenu.GetState(SteamVRInputSources.RightHand) || SteamVRActions.hpvr_Combat.state || SteamVRActions.hpvr_Inventory.state ) ? 1 : 0,
+                    SteamVRActions.hpvr_InteractUI.GetState(SteamVRInputSources.RightHand) ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0,
+                    SteamVRActions.hpvr_Grab.state ? 1 : 0 });
+                }
             }
-            else
+            catch
             {
-                //MelonLogger.Msg("we have no skeleton for the rgith");
                 rightCurls = new(new float[] {
                     (SteamVRActions.hpvr_Flash.state ||SteamVRActions.hpvr_SnapTurnLeft.state ||SteamVRActions.hpvr_SnapTurnRight.state ||SteamVRActions.hpvr_UI_Radial.state ||SteamVRActions.hpvr_Self_Radial.state ||
                     SteamVRActions.hpvr_GameMenu.GetState(SteamVRInputSources.RightHand) || SteamVRActions.hpvr_Combat.state || SteamVRActions.hpvr_Inventory.state ) ? 1 : 0,

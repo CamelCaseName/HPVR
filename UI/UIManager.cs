@@ -179,10 +179,13 @@ namespace HPVR.UI
                                             desc.sizeDelta = new(390, 100);
                                             desc.transform.localScale = new(0.7f, 0.7f, 0.7f);
                                             desc.transform.parent.localScale = new(1.7f, 1.7f, 1.7f);
-                                            desc.transform.parent.parent.localPosition = new(-180, -55, 0);
+                                            //desc.transform.parent.parent.localPosition = new(-180, -55, 0);
                                             desc.transform.parent.GetChild(0).localPosition = new(0, 67, 0);
                                             desc.transform.parent.localPosition = new(0, -80 + (j * -80), 0);
                                             desc.transform.localPosition = new(0, -40, 0);
+                                            desc.transform.parent.parent.localPosition = new(-50, -55, 0);
+                                            desc.transform.parent.parent.localScale = new(0.95f, 0.95f, 0.95f);
+                                            //desc.pivot
                                         }
                                     }
                                 }

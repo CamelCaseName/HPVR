@@ -120,18 +120,18 @@ namespace HPVR.UI
             if (LaserRoot != null && !LaserRoot.WasCollected && hand?.skeleton != null)
             {
                 LaserRoot.localPosition = new Vector3(sign * 0.04f, -0.043f, 0);
-                LaserRoot.localEulerAngles = new Vector3(30, sign * -5, 0);
+                LaserRoot.localEulerAngles = new Vector3(50, sign * -5, 0);
             }
         }
 
-        public void SetLaserStartPosition(Vector3 pos, Vector3 rot)
-        {
-            if (LaserRoot != null && !LaserRoot.WasCollected && hand?.skeleton != null)
-            {
-                LaserRoot.localPosition = pos;
-                LaserRoot.localEulerAngles = rot;
-            }
-        }
+        //public void SetLaserStartPosition(Vector3 pos, Vector3 rot)
+        //{
+        //    if (LaserRoot != null && !LaserRoot.WasCollected && hand?.skeleton != null)
+        //    {
+        //        LaserRoot.localPosition = pos;
+        //        LaserRoot.localEulerAngles = rot;
+        //    }
+        //}
 
         protected void Update()
         {

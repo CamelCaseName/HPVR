@@ -939,6 +939,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Memories.onStateDown += (fromAction, fromSource) =>
             {
+                //fix
                 //MelonLogger.Msg("OnMemories");
                 if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
                 {
@@ -950,8 +951,8 @@ namespace HPVR.VR
                 }
                 else
                 {
-                    OpportunityWindowManager.Singleton.ShowMemories();
                     OpportunityWindowManager.Singleton.Toggle();
+                    OpportunityWindowManager.Singleton.ShowMemories();
                     var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
                     foreach (var child in childs)
                     {
@@ -962,6 +963,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Opportunities.onStateDown += (fromAction, fromSource) =>
                 {
+                    //fix
                     //MelonLogger.Msg("OnOpprtunities");
                     if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
                     {
@@ -973,8 +975,8 @@ namespace HPVR.VR
                     }
                     else
                     {
-                        OpportunityWindowManager.Singleton.ShowOpportunities();
                         OpportunityWindowManager.Singleton.Toggle();
+                        OpportunityWindowManager.Singleton.ShowOpportunities();
                         var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
                         foreach (var child in childs)
                         {
