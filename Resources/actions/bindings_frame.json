@@ -206,7 +206,8 @@
                },
                "mode" : "dpad",
                "parameters" : {
-                  "sub_mode" : "click"
+                  "overlap_pct" : "0",
+                  "sub_mode" : "touch"
                },
                "path" : "/user/hand/right/input/thumbstick"
             },
@@ -384,6 +385,7 @@
                },
                "mode" : "dpad",
                "parameters" : {
+                  "overlap_pct" : "0",
                   "sub_mode" : "touch"
                },
                "path" : "/user/hand/right/input/thumbstick"
@@ -459,6 +461,16 @@
                "mode" : "button",
                "parameters" : {},
                "path" : "/user/hand/left/input/dpad_right"
+            },
+            {
+               "inputs" : {
+                  "click" : {
+                     "output" : "/actions/hpvr/in/grab"
+                  }
+               },
+               "mode" : "button",
+               "parameters" : {},
+               "path" : "/user/hand/right/input/grip"
             }
          ]
       },

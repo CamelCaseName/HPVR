@@ -46,7 +46,7 @@ to use it you need to clone the repo and build the mod dll yourself!
 - [x] using vr hands to easily open/close doors
 - [x] replacing vr hands with player hands
 - [x] cutscene compatibility (mostly)
-- [x] scroll in game (quests, inventory)
+- [ ] scroll in game (quests, inventory)
 - [ ] scroll in main menu (in progress)
 - [x] interact with dropdowns (in progress)
 - [ ] interact with sliders/scrollviews in main menu correctly (in progress)
