@@ -217,9 +217,9 @@ namespace HPVR.UI
             UpdateUIPositions();
 
             //see simplecolorpicker 
+            SetUpUIObjectsOfType<ScrollRect>();
             SetUpUIObjectsOfType<Dropdown.DropdownItem>();
             SetUpUIObjectsOfType<TMP_Dropdown.DropdownItem>();
-            SetUpUIObjectsOfType<ScrollRect>();
             SetUpUIObjectsOfType<Selectable>();
             SetUpUIObjectsOfType<PaletteGradient>();
 
@@ -310,10 +310,10 @@ namespace HPVR.UI
                 inter.useHandObjectAttachmentPoint = false;
 
                 var ui = uiComponent.gameObject.AddComponent<UIElement>();
-                if (HPVR.Instance?.inMainMenu ?? false)
-                {
-                    ui.SetDebugMesh("Floor");
-                }
+                //if (HPVR.Instance?.inMainMenu ?? false)
+                //{
+                //    ui.SetDebugMesh("Floor");
+                //}
                 //else if (HPVR.Instance?.inGameMain ?? false)
                 //{
                 //    //var ui = uiComponent.gameObject.AddComponent<UIElement>();

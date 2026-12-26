@@ -69,6 +69,7 @@ namespace HPVR.VR
         private static HandCollider? handColliderRight;
 
         public static CameraFader? fade;
+        private static float smoothRotationScale = 30f;
 
         public static bool Initialized { get; private set; }
 
@@ -885,9 +886,9 @@ namespace HPVR.VR
                 {
                     return;
                 }
-                MelonLogger.Msg($"rotate smooth {axis}");
+                // MelonLogger.Msg($"rotate smooth {axis}");
                 //rotatedFrameCounter = 3;
-                angle = axis * 5; //todo (later) set scale right
+                angle = axis * smoothRotationScale * Time.deltaTime;
                 rotated = true;
             };
 
