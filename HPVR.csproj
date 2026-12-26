@@ -20,7 +20,6 @@
     <None Remove="intiface-engine.exe" />
     <None Remove="Resources\actions\actions.json" />
     <None Remove="Resources\actions\bindings_frame.json" />
-    <None Remove="Resources\actions\bindings_knuckles.json" />
     <None Remove="Resources\actions\bindings_oculus_touch.json" />
     <None Remove="Resources\assets\CubePose small.asset" />
     <None Remove="Resources\assets\CubePose.asset" />
@@ -49,7 +48,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources\actions\actions.json" />
     <EmbeddedResource Include="Resources\actions\bindings_frame.json" />
-    <EmbeddedResource Include="Resources\actions\bindings_knuckles.json" />
     <EmbeddedResource Include="Resources\actions\bindings_oculus_touch.json" />
     <EmbeddedResource Include="Resources\assets\CubePose small.asset" />
     <EmbeddedResource Include="Resources\assets\CubePose.asset" />

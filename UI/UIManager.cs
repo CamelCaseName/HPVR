@@ -16,8 +16,8 @@ namespace HPVR.UI
     internal static class UIManager
     {
         public static readonly HashSet<Canvas> canvasses = new();
+        public static readonly HashSet<Dropdown> dropdowns = new();
         private static readonly Dictionary<Canvas, bool> SetUpCanvas = new();
-        private static readonly Dictionary<Canvas, UIElement> ScroolviewAccess = new();
         private static readonly Dictionary<Canvas, int> SetUpCanvasFrameCount = new();
         private static readonly Dictionary<Canvas, int> OldCanvasSortOrder = new();
         internal static readonly HashSet<MonoBehaviour> UIElements = new();
@@ -27,6 +27,8 @@ namespace HPVR.UI
         private static bool leftinitialized = false;
         private static bool setLasers = false;
         private static bool rightinitialized = false;
+        internal static List<ScrollRect> scrollviews = new();
+
         static public void Initialize()
         {
             if (!initialized)
@@ -75,6 +77,10 @@ namespace HPVR.UI
                 {
                     canvas.transform.position = new(1, 1.4f, -8.3f - (OldCanvasSortOrder[canvas] * 0.0001f));
                 }
+                //if (HPVR.Instance?.inMainMenu ?? false && SteamVRActions.hpvr_InteractUI.lastStateUp)
+                //{
+                //    CheckAndAddNewCanvasses();
+                //}
             }
             else
             {
@@ -82,7 +88,7 @@ namespace HPVR.UI
                 {
                     try
                     {
-                        if (canvas == null || canvas?.gameObject == null || !(canvas.gameObject?.active ?? false))
+                        if (canvas == null || canvas?.gameObject == null || !(canvas.gameObject?.activeInHierarchy ?? false))
                         {
                             SetUpCanvas[canvas!] = false;
                             SetUpCanvasFrameCount[canvas!] = 0;
@@ -126,11 +132,11 @@ namespace HPVR.UI
 
                         if (!SetUpCanvas[canvas])
                         {
-                            if (SetUpCanvasFrameCount[canvas] < 1)
-                            {
-                                SetUpCanvasFrameCount[canvas]++;
-                            }
-                            else
+                            //if (SetUpCanvasFrameCount[canvas] < 1)
+                            //{
+                            //    SetUpCanvasFrameCount[canvas]++;
+                            //}
+                            //else
                             {
                                 SetUpCanvas[canvas] = true;
                                 //canvas has been active for more than x frames so we can set up all childs
@@ -198,10 +204,35 @@ namespace HPVR.UI
             canvasses.Clear();
             UIElements.Clear();
             SetUpCanvas.Clear();
+            dropdowns.Clear();
+            scrollviews.Clear();
             SetUpCanvasFrameCount.Clear();
             //only move ui which is notr already world space
             //set scale to 0.001 for all axis
             //set about 1.7 units in front of the vr cam
+            CheckAndAddNewCanvasses();
+            UpdateUIPositions();
+
+            //see simplecolorpicker 
+            SetUpUIObjectsOfType<Dropdown.DropdownItem>();
+            SetUpUIObjectsOfType<TMP_Dropdown.DropdownItem>();
+            SetUpUIObjectsOfType<ScrollRect>();
+            SetUpUIObjectsOfType<Selectable>();
+            SetUpUIObjectsOfType<PaletteGradient>();
+
+            //just save the references to the scrollrects for later
+            foreach (var obj in Object.FindObjectsOfTypeAll(Il2CppType.Of<ScrollRect>()))
+            {
+                scrollviews.Add(obj.Cast<ScrollRect>());
+            }
+            foreach (var obj in Object.FindObjectsOfTypeAll(Il2CppType.Of<Dropdown>()))
+            {
+                dropdowns.Add(obj.Cast<Dropdown>());
+            }
+        }
+
+        private static void CheckAndAddNewCanvasses()
+        {
             foreach (var gameObject in GameObject.FindObjectsOfTypeAll(Il2CppType.Of<Canvas>()))
             {
                 var canvas = gameObject.TryCast<Canvas>();
@@ -254,17 +285,6 @@ namespace HPVR.UI
                     SetUpCanvasFrameCount[canvas] = 0;
                 }
             }
-            UpdateUIPositions();
-
-            //todo sliders are found and they trigger to 0 on click, have to investigate their original unity classes
-            //see simplecolorpicker 
-            //also in the customization environment things are offset
-
-            SetUpUIObjectsOfType<Selectable>();
-            SetUpUIObjectsOfType<Dropdown.DropdownItem>();
-            SetUpUIObjectsOfType<TMP_Dropdown.DropdownItem>();
-            SetUpUIObjectsOfType<PaletteGradient>();
-            SetUpUIObjectsOfType<ScrollRect>();
         }
 
         private static void SetUpUIObjectsOfType<T>() where T : MonoBehaviour
@@ -287,11 +307,10 @@ namespace HPVR.UI
                 inter.useHandObjectAttachmentPoint = false;
 
                 var ui = uiComponent.gameObject.AddComponent<UIElement>();
-                //if (HPVR.Instance?.inMainMenu ?? false)
-                //{
-                //    //var ui = ;
-                //    //ui.SetDebugMesh("Floor");
-                //}
+                if (HPVR.Instance?.inMainMenu ?? false)
+                {
+                    ui.SetDebugMesh("Floor");
+                }
                 //else if (HPVR.Instance?.inGameMain ?? false)
                 //{
                 //    //var ui = uiComponent.gameObject.AddComponent<UIElement>();

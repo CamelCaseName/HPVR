@@ -47,15 +47,16 @@ to use it you need to clone the repo and build the mod dll yourself!
 - [x] replacing vr hands with player hands
 - [x] cutscene compatibility (mostly)
 - [x] scroll in game (quests, inventory)
+- [ ] scroll in main menu (in progress)
+- [ ] interact with dropdowns (in progress)
+- [ ] interact with sliders/scrollviews in main menu correctly (in progress)
 - [ ] throwing items and it is registered by the game as thrown for quests (not tested yet)
 - [ ] grab item with hands and it is registered by the game (in progress)
 - [ ] using vr hands to punch (in progress)
-- [ ] interact with dropdowns (in progress)
-- [ ] interact with sliders/scrollviews in main menu correctly (in progress)
 - [ ] headset fade on collision (needs more testing, base would be up)
 - [ ] POV intimacy
 - [ ] interact with the color selection
-- [ ] using vr hands to physically open/close doors
+- [x] using vr hands to physically open/close doors
 - [ ] using vr hands to physically push doors open/closed
 - [ ] using vr hands to combine items
 - [ ] using vr hands to take off/put on clothes

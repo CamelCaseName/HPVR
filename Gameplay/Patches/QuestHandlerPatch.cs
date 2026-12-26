@@ -14,15 +14,16 @@ namespace HPVR.Gameplay.Patches
         {
             try
             {
-                int i = 0;
+                //int i = 0;
                 foreach (var quest in __instance.__4__this._displays)
                 {
                     //MelonLogger.Msg("fiing quest prefab " + quest.RectTransform.name);
-                    quest.RectTransform.transform.localPosition = new(0, -100 * i, 0);
+                    //quest.RectTransform.transform.localPosition = new(0, -100 * i, 0);
                     quest.RectTransform.transform.localEulerAngles = Vector3.zero;
+                    //quest.RectTransform.pivot = new(1, 1.5 -f);
                     var title = quest.RectTransform.transform.GetChild(0);
                     title.localEulerAngles = new(0, 180, 0);
-                    title.localPosition = new(80, 20, 0);
+                    //title.localPosition = new(80, 20, 0);
                     title.localScale = Vector3.one;
                 }
             }

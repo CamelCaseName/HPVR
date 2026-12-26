@@ -41,17 +41,17 @@ namespace HPVR
         public Transform? playerChar;
         public Vector3 rightHandFingerRotation = new(0, -20, -60);
         public Vector3 rightHandThumbRotation = new(40, 40, -10);
-        public static VRIK? vrik;
-        public static FullBodyBipedIK? fbbik;
+        private static VRIK? vrik;
+        private static FullBodyBipedIK? fbbik;
         private static List<Tuple<double, double, Transform>> cutsceneCameras = new();
         private static bool justStarted;
         private static double PlayerCutsceneStartedAt = 0;
         private static Vector3 PlayerCutsceneStartedPos = default;
         private static Vector3 PlayerCutsceneStartedRot = default;
-        public static bool PlayerInCutScene = false;
+        private static bool playerInCutScene = false;
         private static bool POVScene = false;
         private static int lastShot = -1;
-        private static CinemachineBrain cinemachineBrain;
+        private static CinemachineBrain? cinemachineBrain;
         private static bool shownLoadingScreenInfo = false;
         //todo (later) turn into option
         private readonly int AA = 2;
@@ -98,22 +98,22 @@ namespace HPVR
 
         public static bool Enabled { get; internal set; } = true;
         public static HPVR? Instance { get; private set; }
+        public static VRIK? Vrik { get => vrik; private set => vrik = value; }
+        public static FullBodyBipedIK? Fbbik { get => fbbik; private set => fbbik = value; }
+        public static bool PlayerInCutScene { get => playerInCutScene; private set => playerInCutScene = value; }
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ///////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
         ///////todo get dropdowns working. 
         //we can get the dropdown rect via its hierarchy, as well as all elements.
         //same for the blocker, which registers when we click outside of the dropdown.
-        //todo move UI to hands instead of tied to head (dialogue ui to the left, text center top as overlay with slight grey background and responses on the bottom)
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
-
-
-        //Go into Steam VR Settings, Video, show advanced options, disable "Pause VR When Headset is Idle".
-
-
+        //todo fight and grab wihtout vr mod and save debug log.
+        //if nothing in there, we might need to use a handle gameevent prefix patch or sth
         //todo use headset movement in POV sex
         //todo only do arm IK in POV sex
         //todo use hand movement to masturbate
+        //todo move UI to hands instead of tied to head (dialogue ui to the left, text center top as overlay with slight grey background and responses on the bottom)
         //todo (later) add support for the tablet
         //todo (later) add support for the in game camera
         //todo (later) add support for madisons phone
@@ -217,8 +217,8 @@ namespace HPVR
                 Player.instance.rightHand.useFingerJointHover = false;
                 Player.instance.rightHand.Hide();
 
-                Laser.LeftLaser.SetLaserStartPosition(new(), new(70, 0, 0));
-                Laser.RightLaser.SetLaserStartPosition(new(), new(70, 0, 0));
+                Laser.LeftLaser.SetLaserStartPosition(new(-0.0105f, -0.0927f, 0.3104f), new(70, 0, 0));
+                Laser.RightLaser.SetLaserStartPosition(new(0.0105f, -0.0927f, 0.3104f), new(70, 0, 0));
             }
             else if (inMainMenu)
             {
@@ -684,9 +684,9 @@ namespace HPVR
                 VRSystem.MovementEnabled = false;
                 if (!POVScene)
                 {
-                    vrik!.enabled = false;
-                    vrik!.solver.plantFeet = false;
-                    fbbik!.enabled = true;
+                    Vrik!.enabled = false;
+                    Vrik!.solver.plantFeet = false;
+                    Fbbik!.enabled = true;
                     PlayerCharacter.Player.Mecanim.Animator.stabilizeFeet = false;
                 }
 
@@ -732,9 +732,9 @@ namespace HPVR
                     lastShot = -1;
                     if (!POVScene)
                     {
-                        fbbik!.enabled = false;
-                        vrik!.enabled = true;
-                        vrik!.solver.plantFeet = true;
+                        Fbbik!.enabled = false;
+                        Vrik!.enabled = true;
+                        Vrik!.solver.plantFeet = true;
                     }
                     PlayerCharacter.Player.Mecanim.Animator.stabilizeFeet = true;
                     EnableLasers();
@@ -864,20 +864,20 @@ namespace HPVR
             relaxer = PlayerCharacter.Player.rHand.parent.GetComponent<TwistRelaxer>();
             relaxer.enabled = true;
 
-            fbbik = PlayerCharacter.Player.FinalIK.BodyIK;
-            vrik = PlayerCharacter.Player.gameObject.AddComponent<VRIK>();
-            vrik.enabled = false;
-            vrik.solver.plantFeet = true;
-            vrik.solver.locomotion.mode = IKSolverVR.Locomotion.Mode.Procedural;
-            vrik.solver.locomotion.footDistance = 0.2f;
-            vrik.solver.locomotion.angleThreshold = 30;
-            vrik.solver.spine.headTarget = vrikneck;
-            vrik.solver.leftArm.target = vriklHand;
-            vrik.solver.rightArm.target = vrikrHand;
-            vrik.AutoDetectReferences();
+            Fbbik = PlayerCharacter.Player.FinalIK.BodyIK;
+            Vrik = PlayerCharacter.Player.gameObject.AddComponent<VRIK>();
+            Vrik.enabled = false;
+            Vrik.solver.plantFeet = true;
+            Vrik.solver.locomotion.mode = IKSolverVR.Locomotion.Mode.Procedural;
+            Vrik.solver.locomotion.footDistance = 0.2f;
+            Vrik.solver.locomotion.angleThreshold = 30;
+            Vrik.solver.spine.headTarget = vrikneck;
+            Vrik.solver.leftArm.target = vriklHand;
+            Vrik.solver.rightArm.target = vrikrHand;
+            Vrik.AutoDetectReferences();
             //vrik.GuessHandOrientations();
-            vrik.enabled = true;
-            vrik.Start();
+            Vrik.enabled = true;
+            Vrik.Start();
             MelonLogger.Msg("Done setting VRIK up");
 
             //Create interactionobject for finalik
@@ -1137,11 +1137,6 @@ namespace HPVR
             {
                 OnCutsceneStart();
             }));
-
-            //this one might crash so we do it last
-            MelonLogger.Msg("Setting um canvases");
-            UIManager.OnSceneChange();
-            SetUpInGameCanvas();
             //set up confirmationbox
             foreach (var element in GameMenu.Singleton.ConfirmationBox.GetComponentsInChildren<UIElement>())
             {
@@ -1149,13 +1144,20 @@ namespace HPVR
                 element.depth = 0.2f;
             }
 
-            ScreenFade.Singleton?.FadeIn();
-
             GameManager.add_OnGameOver(new Action(() =>
             {
-                ScreenFade.Singleton.enabled = false;
+                if (ScreenFade.Singleton != null)
+                {
+                    ScreenFade.Singleton.enabled = false;
+                }
             }));
 
+            //this one might crash so we do it last
+            MelonLogger.Msg("Setting um canvases");
+            UIManager.OnSceneChange();
+            SetUpInGameCanvas();
+
+            ScreenFade.Singleton?.FadeIn();
             //DebugUIPlacements();
         }
 
@@ -1170,14 +1172,14 @@ namespace HPVR
 
         private void ScalePlayerToHMDHeight()
         {
-            if (vrik == null)
+            if (Vrik == null)
             {
                 return;
             }
             //float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
             //if (sizeF > 0.99f && sizeF < 1.01f)
             //{
-            float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (PlayerModelheight - vrik.references.root.position.y);
+            float sizeF = (Vrik.solver.spine.headTarget.position.y - Vrik.references.root.position.y) / (PlayerModelheight - Vrik.references.root.position.y);
             //MelonLogger.Msg("playermodel " + PlayerModelheight);
             //}
             PlayerCharacter.Player.SetDefaultScaleImmediately(sizeF);
@@ -1190,7 +1192,7 @@ namespace HPVR
                 return;
             }
 
-            if (!Dialogue.gameObject.active)
+            if (!Dialogue.gameObject.activeInHierarchy)
             {
                 return;
             }

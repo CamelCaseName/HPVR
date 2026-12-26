@@ -1107,8 +1107,8 @@ namespace HPVR.VR
                 PlayerCharacter.Player?.gameObject?.SetActive(true);
                 Player.instance.leftHand?.Hide();
                 Player.instance.rightHand?.Hide();
-                Laser.LeftLaser?.SetLaserStartPosition(new(), new(60, 0, 0));
-                Laser.RightLaser?.SetLaserStartPosition(new(), new(60, 0, 0));
+                //Laser.LeftLaser?.SetLaserStartPosition(new(), new(60, 0, 0));
+                //Laser.RightLaser?.SetLaserStartPosition(new(), new(60, 0, 0));
             }
         }
 
@@ -1118,9 +1118,9 @@ namespace HPVR.VR
             {
                 PlayerCharacter.Player?.gameObject?.SetActive(false);
                 Player.instance.leftHand?.Show();
-                Laser.LeftLaser?.ResetLaserStartPosition();
+                //Laser.LeftLaser?.ResetLaserStartPosition();
                 Player.instance.rightHand?.Show();
-                Laser.RightLaser?.ResetLaserStartPosition();
+                //Laser.RightLaser?.ResetLaserStartPosition();
             }
         }
     }

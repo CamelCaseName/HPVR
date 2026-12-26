@@ -35,7 +35,7 @@ namespace HPVR.UI
 
         protected void Awake()
         {
-            hand =this.GetComponent<Hand>();
+            hand = this.GetComponent<Hand>();
             if (hand == null)
             {
                 return;
@@ -223,6 +223,14 @@ namespace HPVR.UI
                             if (justEntered)
                             {
                                 justEntered = false;
+                                //if (ui.dropdown != null)
+                                //{
+                                //    var canvas = ui.GetComponentInChildren<Canvas>();
+                                //    if (canvas != null)
+                                //    {
+                                //        canvas.sortingOrder = 0;
+                                //    }
+                                //}
                                 hand?.hoveringInteractable.OnHandHoverBeginInternal(hand, screenHit, true);
                             }
                             hand?.hoveringInteractable.HandHoverUpdateInternal(hand, screenHit, true);
@@ -264,13 +272,23 @@ namespace HPVR.UI
 
         private void CheckRadialShouldShow()
         {
-            if ((HPVR.Instance?.inGameMain ?? false)
-                                    && ((hand.uiInteractAction != null && hand.uiInteractAction.GetStateDown(hand.handType)) || (hand.otherHand?.uiInteractAction != null && hand.otherHand.uiInteractAction.GetStateDown(hand.otherHand.handType)))
-                                    && otherLaser?.pointingAt == null
-                                    && (RadialMenu.Singleton?.IsShowing ?? false))
+            if (((hand.uiInteractAction != null && hand.uiInteractAction.GetStateDown(hand.handType)) ||
+                (hand.otherHand?.uiInteractAction != null && hand.otherHand.uiInteractAction.GetStateDown(hand.otherHand.handType)))
+                && otherLaser?.pointingAt == null)
             {
-                //MelonLogger.Msg("make radial go away");
-                RadialMenu.Singleton?.Toggle();
+                if ((HPVR.Instance?.inGameMain ?? false)
+                    && (RadialMenu.Singleton?.IsShowing ?? false))
+                {
+                    //MelonLogger.Msg("make radial go away");
+                    RadialMenu.Singleton?.Toggle();
+                }
+                else if (HPVR.Instance?.inMainMenu ?? false)
+                {
+                    foreach (var dropdo in UIManager.dropdowns)
+                    {
+                        dropdo?.Hide();
+                    }
+                }
             }
         }
 
