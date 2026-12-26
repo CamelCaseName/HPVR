@@ -331,35 +331,12 @@
             {
                "inputs" : {
                   "click" : {
-                     "output" : "/actions/hpvr/in/masturbate"
-                  },
-                  "double" : {
-                     "output" : "/actions/hpvr/in/memories"
-                  }
-               },
-               "mode" : "button",
-               "parameters" : {},
-               "path" : "/user/hand/left/input/dpad_down"
-            },
-            {
-               "inputs" : {
-                  "click" : {
                      "output" : "/actions/hpvr/in/grab"
                   }
                },
                "mode" : "button",
                "parameters" : {},
                "path" : "/user/hand/left/input/grip"
-            },
-            {
-               "inputs" : {
-                  "click" : {
-                     "output" : "/actions/hpvr/in/pee"
-                  }
-               },
-               "mode" : "button",
-               "parameters" : {},
-               "path" : "/user/hand/left/input/dpad_up"
             },
             {
                "inputs" : {
@@ -373,30 +350,6 @@
                "mode" : "button",
                "parameters" : {},
                "path" : "/user/hand/right/input/a"
-            },
-            {
-               "inputs" : {
-                  "value" : {
-                     "output" : "/actions/hpvr/in/scroll"
-                  }
-               },
-               "mode" : "scalar_constant",
-               "parameters" : {
-                  "on/x" : "0.5"
-               },
-               "path" : "/user/hand/left/input/dpad_right"
-            },
-            {
-               "inputs" : {
-                  "value" : {
-                     "output" : "/actions/hpvr/in/scroll"
-                  }
-               },
-               "mode" : "scalar_constant",
-               "parameters" : {
-                  "on/x" : "-0.5"
-               },
-               "path" : "/user/hand/left/input/dpad_left"
             },
             {
                "inputs" : {
@@ -456,6 +409,56 @@
                   "on/x" : "-1"
                },
                "path" : "/user/hand/right/input/x"
+            },
+            {
+               "inputs" : {
+                  "value" : {
+                     "output" : "/actions/hpvr/in/scroll"
+                  }
+               },
+               "mode" : "scalar_constant",
+               "parameters" : {
+                  "on/x" : "0.5"
+               },
+               "path" : "/user/hand/left/input/dpad_down"
+            },
+            {
+               "inputs" : {
+                  "click" : {
+                     "output" : "/actions/hpvr/in/masturbate"
+                  },
+                  "double" : {
+                     "output" : "/actions/hpvr/in/memories"
+                  }
+               },
+               "mode" : "button",
+               "parameters" : {},
+               "path" : "/user/hand/left/input/dpad_left"
+            },
+            {
+               "inputs" : {
+                  "value" : {
+                     "output" : "/actions/hpvr/in/scroll"
+                  }
+               },
+               "mode" : "scalar_constant",
+               "parameters" : {
+                  "on/x" : "-0.5"
+               },
+               "path" : "/user/hand/left/input/dpad_up"
+            },
+            {
+               "inputs" : {
+                  "click" : {
+                     "output" : "/actions/hpvr/in/pee"
+                  },
+                  "double" : {
+                     "output" : "/actions/hpvr/in/flash"
+                  }
+               },
+               "mode" : "button",
+               "parameters" : {},
+               "path" : "/user/hand/left/input/dpad_right"
             }
          ]
       },

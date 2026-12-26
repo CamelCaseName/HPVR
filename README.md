@@ -48,7 +48,7 @@ to use it you need to clone the repo and build the mod dll yourself!
 - [x] cutscene compatibility (mostly)
 - [x] scroll in game (quests, inventory)
 - [ ] scroll in main menu (in progress)
-- [ ] interact with dropdowns (in progress)
+- [x] interact with dropdowns (in progress)
 - [ ] interact with sliders/scrollviews in main menu correctly (in progress)
 - [ ] throwing items and it is registered by the game as thrown for quests (not tested yet)
 - [ ] grab item with hands and it is registered by the game (in progress)
