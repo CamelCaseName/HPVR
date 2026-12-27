@@ -104,6 +104,10 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         ///////fix set player holding item accordingly to what the player is actually grabbing (need some more testing when sth counts as held)
+        /////fix disable fade when we get knocked out
+        /////fix add player head, remove hands when knocked out
+        /////fix reloading saves ->  fully resetting when leaving gamemain
+        /////re-add and make z worldspaceZ overdraw back on for the messages and questpopup
         //todo use hand movement or cursor direction for selection in the radials (already have the radial world space)
         //todo fight and grab wihtout vr mod and save debug log.
         //if nothing in there, we might need to use a handle gameevent prefix patch or sth
@@ -387,7 +391,7 @@ namespace HPVR
             }
         }
 
-        private void UpdateQuestPopup()
+        private static void UpdateQuestPopup()
         {
             if (QuestHandler.Singleton == null)
             {
@@ -399,7 +403,7 @@ namespace HPVR
                 int i = 0;
                 foreach (var quest in QuestHandler.Singleton._displays)
                 {
-                    quest.RectTransform.transform.localPosition = new(-400, -100 * i++, 0);
+                    quest.RectTransform.transform.localPosition = new(-350, -100 * i++, 0);
                     quest.RectTransform.transform.localEulerAngles = new(0, -10, 0);
                     var title = quest.RectTransform.transform.GetChild(0);
                     title.localEulerAngles = new(0, 180, 0);
@@ -535,7 +539,7 @@ namespace HPVR
                 Director.RebindPlayableGraphOutputs();
                 Director.RebuildGraph();
                 MelonLogger.Msg("Cutscene " + CutSceneManager.CurrentPlayerScene!.name + " with player started");
-                POVScene = CutSceneManager.CurrentPlayerScene!.name is ("Intro_F" or "Intro_M");
+                POVScene = CutSceneManager.CurrentPlayerScene!.name is ("Intro_F" or "Intro_M"); //todo also add the reachign for mp3 player scene.
             }
             if (Director?.state == PlayState.Paused)
             {

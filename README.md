@@ -46,10 +46,10 @@ to use it you need to clone the repo and build the mod dll yourself!
 - [x] using vr hands to easily open/close doors
 - [x] replacing vr hands with player hands
 - [x] cutscene compatibility (mostly)
-- [ ] scroll in game (quests, inventory)
-- [ ] scroll in main menu (in progress)
-- [x] interact with dropdowns (in progress)
-- [ ] interact with sliders/scrollviews in main menu correctly (in progress)
+- [x] scroll in game (quests, inventory)
+- [x] scroll in main menu
+- [x] interact with dropdowns
+- [x] interact with sliders/scrollviews in main menu correctly
 - [ ] throwing items and it is registered by the game as thrown for quests (not tested yet)
 - [ ] grab item with hands and it is registered by the game (in progress)
 - [ ] using vr hands to punch (in progress)

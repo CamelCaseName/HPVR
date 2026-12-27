@@ -30,12 +30,12 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         protected virtual void Awake()
         {
-            interactable =this.GetComponent<Interactable>();
+            interactable = this.GetComponent<Interactable>();
             interactable.HandHoverUpdate += HandHoverUpdate;
             //interactable.OnAttachedToHand += OnAttachedToHand;
             //interactable.OnDetachedFromHand += OnDetachedFromHand;
             interactable.HandAttachedUpdate += HandAttachedUpdate;
-            item =this.GetComponent<InteractiveItem>();
+            item = this.GetComponent<InteractiveItem>();
             rigidbody = gameObject.GetComponent<Rigidbody>();
         }
 
@@ -96,25 +96,31 @@ namespace HPVR.Gameplay.Behaviours
             {
                 //dont work? item name is here, but we dont get a trigger from anyone
 
-                //MelonLogger.Msg("currently holding " + item.DisplayName);
+                MelonLogger.Msg("currently holding " + item.DisplayName);
                 PlayerCharacter.Player.OnItemGrabbed();
                 item.OnPlayerGrabbed();
-                IKInteraction.Singleton.OnPlayerTook(item);
-                Reactions.BroadcastToVicinityAndSightCharacters(PlayerCharacter.Player, new()
-                {
+                //this one actually is taking into inventory took, so it removes all IK
+                //IKInteraction.Singleton.OnPlayerTook(item);
+                //Reactions.BroadcastToVicinityAndSightCharacters(PlayerCharacter.Player, new()
+                //{
 
-                    ReactionType = Il2CppEekEvents.ReactionTypes.PlayerGrabsItem,
-                    Reactee = PlayerCharacter.Player.Name
-                });
-                ReactionHandler.PerformEventTriggers("Player", PlayerCharacter.Player, Il2CppEekEvents.EventTypes.PlayerGrabsItem, item.name);
+                //    ReactionType = Il2CppEekEvents.ReactionTypes.PlayerGrabsItem,
+                //    Reactee = PlayerCharacter.Player.Name
+                //});
+                //ReactionHandler.PerformEventTriggers("Player", PlayerCharacter.Player, Il2CppEekEvents.EventTypes.PlayerGrabsItem, item.name);
+
+                //        //for hpvr we need to do:
+                //        //Reactions.Broadcast(new(type = playergrabsitem/playerreleasesitem, key = itemname, rectee = player, option = 0)
                 IKInteraction.Singleton._interaction = item.interaction;
                 IKInteraction.Singleton._CurrentlyHolding_k__BackingField = item;
-                IKInteraction.Singleton.CurrentlyHolding = item;
+                //IKInteraction.Singleton.CurrentlyHolding = item;
                 IKInteraction.Singleton._grabbed = false;
                 IKInteraction.Singleton.IsGrabbing = true;
                 IKInteraction.Singleton._throwTarget = item.gameObject;
                 item.isHeldNow = true;
-
+                // reation is broadcast correctly, and characters react. but story does not. 
+                Reactions.Broadcast(new() { ReactionType = Il2CppEekEvents.ReactionTypes.PlayerGrabsItem, Key = item.name, Reactee = "Player", Option = 0 });
+                //seems we are setting everything correctly, but the game is overwriting the currently holding and stuff.
                 if (hand.handType == SteamVRInputSources.LeftHand)
                 {
                     item.leftHandAttached = true;
@@ -155,29 +161,38 @@ namespace HPVR.Gameplay.Behaviours
             angularSpeed = gameObject.transform.eulerAngles - oldRot;
             oldPos = gameObject.transform.position;
             oldRot = gameObject.transform.eulerAngles;
-
-            //works
-            if (item != null && SteamVRActions.hpvr_InteractUI.GetStateDown(hand.handType))
+            if (item != null)
             {
-                //MelonLogger.Msg($"directly taking {name} into inventory");
-                hand.DetachObject(gameObject);
-                hand.HoverUnlock(interactable);
-                item.OnChooseInteraction("Take");
-                if (item != null && IKInteraction.Singleton != null)
-                {
-                    IKInteraction.Singleton.CurrentlyHolding = null!;
-                    IKInteraction.Singleton._grabbed = false;
-                    IKInteraction.Singleton._throwTarget = null;
-                    IKInteraction.Singleton.IsGrabbing = false;
-                    IKInteraction.Singleton._interaction = null;
-                    item.leftHandAttached = false;
-                    item.rightHandAttached = false;
-                    item.isHeldNow = false;
-                    item.OnPlayerReleased();
-                }
-                return;
-            }
+                IKInteraction.Singleton._interaction = item.interaction;
+                IKInteraction.Singleton._CurrentlyHolding_k__BackingField = item;
+                //IKInteraction.Singleton.CurrentlyHolding = item;
+                IKInteraction.Singleton._grabbed = false;
+                IKInteraction.Singleton.IsGrabbing = true;
+                IKInteraction.Singleton._throwTarget = item.gameObject;
+                item.isHeldNow = true;
 
+                //works
+                if (SteamVRActions.hpvr_InteractUI.GetStateDown(hand.handType))
+                {
+                    //MelonLogger.Msg($"directly taking {name} into inventory");
+                    hand.DetachObject(gameObject);
+                    hand.HoverUnlock(interactable);
+                    item.OnChooseInteraction("Take");
+                    if (item != null && IKInteraction.Singleton != null)
+                    {
+                        IKInteraction.Singleton._CurrentlyHolding_k__BackingField = null!;
+                        IKInteraction.Singleton._grabbed = false;
+                        IKInteraction.Singleton._throwTarget = null;
+                        IKInteraction.Singleton.IsGrabbing = false;
+                        IKInteraction.Singleton._interaction = null;
+                        item.leftHandAttached = false;
+                        item.rightHandAttached = false;
+                        item.isHeldNow = false;
+                        item.OnPlayerReleased();
+                    }
+                    return;
+                }
+            }
             TryEndGrab(hand);
         }
 
@@ -193,7 +208,7 @@ namespace HPVR.Gameplay.Behaviours
                 hand.HoverUnlock(interactable);
 
                 //add speed and rotation when letting to to keep physics
-                //MelonLogger.Msg($"let go of {gameObject.name} with speed: {speed.x} {speed.y} {speed.z}");
+                MelonLogger.Msg($"let go of {gameObject.name} with speed: {speed.x} {speed.y} {speed.z}");
                 if (rigidbody != null)
                 {
                     try
@@ -209,13 +224,14 @@ namespace HPVR.Gameplay.Behaviours
                 //remove item from currently holding
                 if (item != null && IKInteraction.Singleton != null)
                 {
-                    IKInteraction.Singleton.CurrentlyHolding = null!;
+                    IKInteraction.Singleton._CurrentlyHolding_k__BackingField = null!;
                     IKInteraction.Singleton._grabbed = false;
                     IKInteraction.Singleton._throwTarget = null;
                     IKInteraction.Singleton.IsGrabbing = false;
                     item.leftHandAttached = false;
                     item.rightHandAttached = false;
                     item.isHeldNow = false;
+                    Reactions.Broadcast(new() { ReactionType = Il2CppEekEvents.ReactionTypes.PlayerReleasesItem, Key = item.name, Reactee = "Player", Option = 0 });
                     //todo (later) investigate more 
                     if (rigidbody?.velocity.sqrMagnitude > 0.1f)
                     {
