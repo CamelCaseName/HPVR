@@ -69,7 +69,7 @@ namespace HPVR.VR
         private static HandCollider? handColliderRight;
 
         public static CameraFader? fade;
-        private static float smoothRotationScale = 30f;
+        private static readonly float smoothRotationScale = 30f;
 
         public static bool Initialized { get; private set; }
 
@@ -82,6 +82,8 @@ namespace HPVR.VR
         public static Vector3 HmdRotationPositionOffset { get => hmdRotationPositionOffset; private set => hmdRotationPositionOffset = value; }
         public static Vector3 VrCamPosition { get => vrCamPosition; private set => vrCamPosition = value; }
         public static Quaternion VrCamRotation { get => vrCamRotation; private set => vrCamRotation = value; }
+        public static bool MovementRestricted { get; internal set; } = false;
+        public static Vector3 RestrictionOrigin { get; internal set; } = Vector3.zero;
 
         public static void StartVR()
         {
@@ -148,7 +150,7 @@ namespace HPVR.VR
         public static void RotatePlayerby(float ang)
         {
             //UpdateHMDPositions();
-            MelonLogger.Msg("rotating by " + angle);
+            //MelonLogger.Msg("rotating by " + angle);
             angle = ang;
             rotated = true;
             //UpdateHMDPositions();
@@ -649,7 +651,7 @@ namespace HPVR.VR
             if (Physics.Raycast(vrPlayer.transform.position + new Vector3(0, Stepheight, 0), directionXZ, out RaycastHit feetInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
                 //check if we hit the hands, we can iognore them
-                if (feetInfo.transform.root != PlayerCharacter.Player?.transform.root && feetInfo.transform.root != vrPlayer && feetInfo.transform.root != Player.instance.leftHand?.currentAttachedObject && feetInfo.transform.root != Player.instance.rightHand?.currentAttachedObject)
+                if (feetInfo.transform.root != PlayerCharacter.Player?.transform.root && feetInfo.transform.root != vrPlayer && feetInfo.transform != Player.instance.leftHand?.currentAttachedObject && feetInfo.transform != Player.instance.rightHand?.currentAttachedObject)
                 {
                     //MelonLogger.Msg("hit the " + feetInfo.transform.root.name + " with the feet");
                     feetHadHit = true;
@@ -659,7 +661,7 @@ namespace HPVR.VR
             //head
             if (Physics.Raycast(VrCamPosition, directionXZ, out RaycastHit headInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
-                if (headInfo.transform.root != PlayerCharacter.Player?.transform.root && headInfo.transform.root != vrPlayer && headInfo.transform.root != Player.instance.leftHand?.currentAttachedObject && headInfo.transform.root != Player.instance.rightHand?.currentAttachedObject)
+                if (headInfo.transform.root != PlayerCharacter.Player?.transform.root && headInfo.transform.root != vrPlayer && headInfo.transform != Player.instance.leftHand?.currentAttachedObject && headInfo.transform != Player.instance.rightHand?.currentAttachedObject)
                 {
                     //MelonLogger.Msg("hit the " + headInfo.transform.root.name + " with the head");
                     headHadHit = true;
@@ -670,7 +672,7 @@ namespace HPVR.VR
             if (Physics.Raycast(vrPlayer.transform.position + new Vector3(0, 2 * Stepheight, 0), directionXZ, out RaycastHit stepInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
                 //ignore self collision
-                if (stepInfo.transform.root != PlayerCharacter.Player?.transform.root && stepInfo.transform.root != vrPlayer && stepInfo.transform.root != Player.instance.leftHand?.currentAttachedObject && stepInfo.transform.root != Player.instance.rightHand?.currentAttachedObject)
+                if (stepInfo.transform.root != PlayerCharacter.Player?.transform.root && stepInfo.transform.root != vrPlayer && stepInfo.transform != Player.instance.leftHand?.currentAttachedObject && stepInfo.transform != Player.instance.rightHand?.currentAttachedObject)
                 {
                     //MelonLogger.Msg("hit the " + stepInfo.transform.root.name + " with the step");
                     stepHadHit = true;
@@ -724,6 +726,11 @@ namespace HPVR.VR
                 //MelonLogger.Msg($"8: {dist - adjRadius}");
             }
 
+            if (MovementRestricted && ((vrPlayer.transform.position + supposedMove) - RestrictionOrigin).magnitude > 3f)
+            {
+                supposedMove = Vector3.zero;
+            }
+
             //start ground sweep a little inside player, above ground
             if (Gravity)
             {
@@ -737,7 +744,7 @@ namespace HPVR.VR
                         {
                             supposedMove += directionY.normalized * (groundInfo.distance - lift.y + 0.01f);
                         }
-                        else if (groundInfo.transform.root != PlayerCharacter.Player?.transform.root && groundInfo.transform.root != vrPlayer)
+                        else if (groundInfo.transform.root != PlayerCharacter.Player?.transform.root && groundInfo.transform.root != vrPlayer && groundInfo.transform != Player.instance.leftHand?.currentAttachedObject && groundInfo.transform != Player.instance.rightHand?.currentAttachedObject)
                         {
                             supposedMove += directionY.normalized * (groundInfo.distance - lift.y + 0.01f);
                             //MelonLogger.Msg($"9: {groundInfo.distance}");
@@ -761,7 +768,7 @@ namespace HPVR.VR
             //Only accelerate downwards if we are falling
             if (!Grounded)
             {
-                FallTime += Time.deltaTime;
+                FallTime += Time.unscaledDeltaTime;
             }
             else
             {
@@ -846,8 +853,8 @@ namespace HPVR.VR
                     var moveDirectionForward = yRotation * Vector3.forward;//get the angle of the touch and correct it for the rotation of the controller
                     var moveDirectionSide = yRotation * Vector3.right;//get the angle of the touch and correct it for the rotation of the controller
 
-                    lastControllerMove = (moveDirectionForward * axis.y * (axis.sqrMagnitude / speed * Time.deltaTime))
-                        + (moveDirectionSide * axis.x * (axis.sqrMagnitude / speed * Time.deltaTime));
+                    lastControllerMove = (moveDirectionForward * axis.y * (axis.sqrMagnitude / speed * Time.unscaledDeltaTime))
+                        + (moveDirectionSide * axis.x * (axis.sqrMagnitude / speed * Time.unscaledDeltaTime));
                     lastControllerMove.y = 0;
                 }
                 else
@@ -858,7 +865,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_SnapTurnLeft.onStateDown += (fromAction, fromSource) =>
             {
-                if (rotatedFrameCounter > 0)
+                if (rotatedFrameCounter > 0 || (UIRadialMenu.Singleton?.IsShowing ?? false) || (RadialMenu.Singleton?.IsShowing ?? false))
                 {
                     return;
                 }
@@ -870,7 +877,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_SnapTurnRight.onStateDown += (fromAction, fromSource) =>
             {
-                if (rotatedFrameCounter > 0)
+                if (rotatedFrameCounter > 0 || (UIRadialMenu.Singleton?.IsShowing ?? false) || (RadialMenu.Singleton?.IsShowing ?? false))
                 {
                     return;
                 }
@@ -888,7 +895,7 @@ namespace HPVR.VR
                 }
                 // MelonLogger.Msg($"rotate smooth {axis}");
                 //rotatedFrameCounter = 3;
-                angle = axis * smoothRotationScale * Time.deltaTime;
+                angle = axis * smoothRotationScale * Time.unscaledDeltaTime;
                 rotated = true;
             };
 
@@ -934,13 +941,12 @@ namespace HPVR.VR
 
                     Transform camera = SteamVRCamera.instance.transform;
                     InventoryUI.Singleton._canvas.transform.position = camera.position + camera.rotation * Vector3.forward * 1.2f;
-                    InventoryUI.Singleton._canvas.transform.rotation = camera.rotation;
+                    InventoryUI.Singleton._canvas.transform.eulerAngles = new(camera.eulerAngles.x, camera.eulerAngles.y, 0);
                 }
             };
 
             SteamVRActions.hpvr_Memories.onStateDown += (fromAction, fromSource) =>
             {
-                //fix
                 //MelonLogger.Msg("OnMemories");
                 if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
                 {
@@ -964,7 +970,6 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Opportunities.onStateDown += (fromAction, fromSource) =>
                 {
-                    //fix
                     //MelonLogger.Msg("OnOpprtunities");
                     if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
                     {
@@ -1043,7 +1048,7 @@ namespace HPVR.VR
                     Transform camera = SteamVRCamera.instance.transform;
                     radialCanvas.transform.position = camera.position + camera.rotation * Vector3.forward * 1.5f;
 
-                    radialCanvas.transform.rotation = camera.rotation;
+                    radialCanvas.transform.eulerAngles = new(camera.eulerAngles.x, camera.eulerAngles.y, 0);
                 }
             };
 

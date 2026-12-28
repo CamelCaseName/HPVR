@@ -12,8 +12,6 @@ namespace HPVR.UI
         readonly UnityEngine.Rendering.CompareFunction desiredUIComparison = UnityEngine.Rendering.CompareFunction.Always; //If you want to try out other effects
         Graphic[] uiGraphicsToApplyTo = Array.Empty<Graphic>();
         TextMeshProUGUI[] uiTextsToApplyTo = Array.Empty<TextMeshProUGUI>();
-        //Allows us to reuse materials
-        private readonly Dictionary<Material, Material> materialMappings = new();
         public virtual void Start()
         {
             uiGraphicsToApplyTo = gameObject.GetComponentsInChildren<Graphic>();
@@ -26,11 +24,7 @@ namespace HPVR.UI
                     MelonLogger.Error($"{nameof(WorldSpaceOverlayUI)}: skipping target without material {graphic.name}.{graphic.GetType().Name}");
                     continue;
                 }
-                if (!materialMappings.TryGetValue(material, out Material? materialCopy))
-                {
-                    materialCopy = new Material(material);
-                    materialMappings.Add(material, materialCopy);
-                }
+                var materialCopy = new Material(material);
                 materialCopy.SetInt(shaderTestMode, (int)desiredUIComparison);
                 graphic.material = materialCopy;
             }
@@ -42,11 +36,7 @@ namespace HPVR.UI
                     MelonLogger.Error($"{nameof(WorldSpaceOverlayUI)}: skipping target without material {text.name}.{text.GetType().Name}");
                     continue;
                 }
-                if (!materialMappings.TryGetValue(material, out Material? materialCopy))
-                {
-                    materialCopy = new Material(material);
-                    materialMappings.Add(material, materialCopy);
-                }
+                var materialCopy = new Material(material);
                 materialCopy.SetInt(shaderTestMode, (int)desiredUIComparison);
                 text.fontMaterial = materialCopy;
             }

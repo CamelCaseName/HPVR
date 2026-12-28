@@ -17,10 +17,10 @@ namespace HPVR.UI
     {
 #nullable disable
         Hand hand;
-        Transform LaserBeam;
+        public Transform LaserBeam;
         public Interactable pointingAt;
         Transform hitPoint;
-        Transform LaserRoot;
+        public Transform LaserRoot;
         public static Laser LeftLaser { get; private set; }
         public static Laser RightLaser { get; private set; }
 #nullable restore

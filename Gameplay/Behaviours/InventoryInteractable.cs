@@ -23,7 +23,9 @@ namespace HPVR.Gameplay.Behaviours
             interactable.HandHoverUpdate += HandHoverUpdate;
             interactable.OnHandHoverBegin += OnHandHoverBegin;
             interactable.OnHandHoverEnd += OnHandHoverEnd;
-            this.GetComponent<UIElement>().depth = 1f;
+            UIElement uIElement = this.GetComponent<UIElement>();
+            uIElement.depth = 4;
+            uIElement.UpdateSize();
         }
 
         //-------------------------------------------------

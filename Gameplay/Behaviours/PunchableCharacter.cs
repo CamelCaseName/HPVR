@@ -1,8 +1,10 @@
 ﻿using HPVR.UI;
+using Il2Cpp;
 using Il2CppEekCharacterEngine;
 using Il2CppEekCharacterEngine.Interaction;
 using Il2CppEekEvents.Helper;
 using Il2CppEekEvents.Support;
+using Il2CppEekEvents.Values;
 using Il2CppEekUI;
 using Il2CppInterop.Runtime.Injection;
 using MelonLoader;
@@ -18,6 +20,7 @@ namespace HPVR.Gameplay.Behaviours
         private Interactable? interactable = null;
         private InteractiveItem? interactiveItem = null;
         private NonPlayerCharacter? npc = null;
+        bool firstHit = false;
 
         //-------------------------------------------------
         protected virtual void Awake()
@@ -28,6 +31,19 @@ namespace HPVR.Gameplay.Behaviours
             interactable.HandHoverUpdate += HandHoverUpdate;
             interactable.OnHandHoverBegin += OnHandHoverBegin;
             interactable.OnHandHoverEnd += OnHandHoverEnd;
+        }
+
+        protected virtual void Update()
+        {
+            if (npc != null)
+            {
+                if (firstHit && !npc.Combat.CombatActive)
+                {
+                    //fight ended
+                    MelonLogger.Msg(npc.name + " Fight ended");
+                    firstHit = false;
+                }
+            }
         }
 
         //-------------------------------------------------
@@ -44,24 +60,33 @@ namespace HPVR.Gameplay.Behaviours
             {
                 return;
             }
-            //fist made && combat active
-            if (PlayerCharacter.Player.Combat.InCombat && hand.grabGripAction.state && hand.GetTrackedObjectVelocity().sqrMagnitude > 1.5f)
+            //fist made && in combat mode
+            if ((CombatController.Singleton?.IsShowing ?? false) && hand.grabGripAction.state && hand.GetTrackedObjectVelocity().sqrMagnitude > 1.5f)
             {
-                //fix we arrive here, need to check game log no damage yet
                 MelonLogger.Msg("hit " + npc.name + " with the fist");
-                //maybe just deduct health here and fuck it
-                npc.Combat.CombatActive = true;
-                PlayerCharacter.Player.Combat.CombatActive = true;
-                npc.Combat.Target = PlayerCharacter.Player.gameObject;
-                //npc.SetProperty(Il2CppEekEvents.CharacterProperties.InCombat, true);
+                if (!firstHit)
+                {
+                    //starting a fight works now. dont think our hits work
+                    MelonLogger.Msg(npc.name + " Fight started");
+                    //only do this setup at the beginning
+                    npc.Combat.CombatActive = true;
+                    PlayerCharacter.Player.Combat.CombatActive = true;
+                    ValueStore.SetProperty("Player", Il2CppEekEvents.InteractiveProperties.HitsGirls, true);
+                    ValueStore.SetProperty(npc.name, Il2CppEekEvents.InteractiveProperties.HitsGirls, true);
+                    npc.SendEvent((int)CEvents.SetTarget, ComponentTypes.Combat, false, PlayerCharacter.Player.gameObject);
+                }
                 //PlayerCharacter.Player.SendEvent((int)CEvents.Attack, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
                 ////npc.SendEvent((int)CEvents.AttackLanded, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
                 //npc.Combat._playerAttackOnsetCrossHairNPC = npc;
                 //npc.SendEvent((int)CEvents.TakeDamage, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
 
+                //fix combat system, use combat command to understand it
                 //we send the player the attack(60) cevent with an int32 as the data. should be 0x4b
                 //then we invoke the player onplayerattacking delegate
+                npc.Combat.Target = PlayerCharacter.Player.gameObject;
                 PlayerCharacter.OnPlayerAttacking.Invoke();
+                //we maybe also have to set the player playerattackOnsetcrosshairNPC to the npc we hit.
+                PlayerCharacter.Player.Combat._playerAttackOnsetCrossHairNPC = npc;
                 //then the player is set to not crouch
                 PlayerCharacter.Player.IsCrouching = false;
                 //and then lastly we should deduct the energy for that hit
@@ -72,22 +97,27 @@ namespace HPVR.Gameplay.Behaviours
                     6 or 7 => 4.0f,
                     _ => 8.0f,
                 };
-                PlayerCharacter.Player.EnergyPoints -= attackCost;
+                if (PlayerCharacter.Player.EnergyPoints > attackCost)
+                {
+                    MelonLogger.Msg("run attack");
+                    //
+                    PlayerCharacter.Player.EnergyPoints -= attackCost;
 
-                //we maybe also have to set the player playerattackOnsetcrosshairNPC to the npc we hit.
-                PlayerCharacter.Player.Combat._playerAttackOnsetCrossHairNPC = npc;
+                    PlayerCharacter.Player.SetLastHit(npc);
+                    PlayerCharacter.Player.SendEvent(new() { Type = (int)CEvents.Attack, From = ComponentTypes.All, To = ComponentTypes.All, Data = new((Il2CppSystem.Object)(object)0x45) });
+                    //npc.SendEvent((int)CEvents.TakeDamage, ComponentTypes.All, false, (Il2CppSystem.Object)(object)10f); 
+                    //maybe just set target and stuff manually? but it would be cooler if we could just run one event ahand have all
+                    PlayerCharacter.Player.SendEvent((int)CEvents.AttackImpact, ComponentTypes.All, false);
 
-                PlayerCharacter.Player.SetLastHit(npc);
-                PlayerCharacter.Player.SendEvent(new() { Type = (int)CEvents.Attack, From = ComponentTypes.All, To = ComponentTypes.All, Data = new((Il2CppSystem.Object)(object)0x45) });
-                //npc.SendEvent((int)CEvents.TakeDamage, ComponentTypes.All, false, (Il2CppSystem.Object)(object)10f); 
-                //maybe just set target and stuff manually? but it would be cooler if we could just run one event ahand have all
-                PlayerCharacter.Player.SendEvent((int)CEvents.AttackImpact, ComponentTypes.All, false);
+                    //we dont end up calling this bit here???
+                    MelonLogger.Msg("Player health: " + PlayerCharacter.Player.Combat.Health.Value);
+                    MelonLogger.Msg(npc.name + " health: " + npc.Combat.Health.Value);
+                }
+                else //we cannot attack yet
+                {
+                    MelonLogger.Msg("no energy");
+                }
 
-                //we dont end up calling this bit here???
-                MelonLogger.Msg("Player health: " + PlayerCharacter.Player.Combat.Health.Value);
-                MelonLogger.Msg(npc.name + " health: " + npc.Combat.Health.Value);
-
-                //todo use the combat command ot understand the events
             }
         }
 

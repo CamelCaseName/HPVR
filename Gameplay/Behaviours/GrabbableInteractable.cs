@@ -3,13 +3,14 @@ using Il2CppEekCharacterEngine.Events;
 using Il2CppEekCharacterEngine.Interaction;
 using MelonLoader;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Valve.VR;
 using Valve.VR.InteractionSystem;
 
 namespace HPVR.Gameplay.Behaviours
 {
-    //todo add similar component for butt and chest grabs
-    //todo add similar component for clothing items. just use a simplified bounding box or so for the region, then run the respective game clothing event so its all handled right
+    //todo (later) add similar component for butt and chest grabs
+    //todo (later) add similar component for clothing items. just use a simplified bounding box or so for the region, then run the respective game clothing event so its all handled right
     [RegisterTypeInIl2Cpp]
     internal class GrabbableInteractable : MonoBehaviour
     {
@@ -31,6 +32,22 @@ namespace HPVR.Gameplay.Behaviours
         protected virtual void Awake()
         {
             interactable = this.GetComponent<Interactable>();
+            interactable.OnHandHoverBegin += ((_, _, _) =>
+            {
+                if (item != null)
+                {
+                    item.gameObject.layer = HPVR.IIHighlighted;
+                }
+            }
+            );
+            interactable.OnHandHoverEnd += ((_) =>
+            {
+                if (item != null)
+                {
+                    item.gameObject.layer = HPVR.II;
+                }
+            }
+            );
             interactable.HandHoverUpdate += HandHoverUpdate;
             //interactable.OnAttachedToHand += OnAttachedToHand;
             //interactable.OnDetachedFromHand += OnDetachedFromHand;
@@ -90,13 +107,17 @@ namespace HPVR.Gameplay.Behaviours
 
             // Attach this object to the hand
             hand.AttachObject(gameObject, startingGrabType, attachmentFlags);
+            if (item != null)
+            {
+                item.gameObject.layer = HPVR.II;
+            }
 
             //set item to currently holding
             if (item != null && IKInteraction.Singleton != null)
             {
                 //dont work? item name is here, but we dont get a trigger from anyone
 
-                MelonLogger.Msg("currently holding " + item.DisplayName);
+                //MelonLogger.Msg("currently holding " + item.DisplayName);
                 PlayerCharacter.Player.OnItemGrabbed();
                 item.OnPlayerGrabbed();
                 //this one actually is taking into inventory took, so it removes all IK
@@ -208,7 +229,7 @@ namespace HPVR.Gameplay.Behaviours
                 hand.HoverUnlock(interactable);
 
                 //add speed and rotation when letting to to keep physics
-                MelonLogger.Msg($"let go of {gameObject.name} with speed: {speed.x} {speed.y} {speed.z}");
+                //MelonLogger.Msg($"let go of {gameObject.name} with speed: {speed.x} {speed.y} {speed.z}");
                 if (rigidbody != null)
                 {
                     try

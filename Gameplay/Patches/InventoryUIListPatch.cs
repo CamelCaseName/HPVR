@@ -35,7 +35,7 @@ namespace HPVR.Gameplay.Patches
                     var maybe = act.GetComponent<InventoryInteractable>();
                     if (maybe == null)
                     {
-                        MelonLogger.Msg("adding ivnentory interaction to " + act.name);
+                        //MelonLogger.Msg("adding ivnentory interaction to " + act.name);
                         act.gameObject.AddComponent<InventoryInteractable>();
                         var ui = act.gameObject.GetComponent<UIElement>();
                         if (ui != null)
@@ -56,7 +56,7 @@ namespace HPVR.Gameplay.Patches
 
             Transform camera = SteamVRCamera.instance.transform;
             canvas.transform.position = camera.position + camera.rotation * Vector3.forward * 1.3f;
-            canvas.transform.rotation = camera.rotation;
+            canvas.transform.eulerAngles = new(camera.eulerAngles.x, camera.eulerAngles.y, 0);
         }
     }
 }

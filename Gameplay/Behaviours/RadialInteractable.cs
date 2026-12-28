@@ -139,7 +139,7 @@ namespace HPVR.Gameplay.Behaviours
                 radialCanvas.position = camera.position + camera.rotation * Vector3.forward * 1.4f;
             }
             //invert distance else it shows flipped
-            radialCanvas.rotation = camera.rotation;
+            radialCanvas.eulerAngles = new(camera.eulerAngles.x, camera.eulerAngles.y, 0);
         }
 
         protected virtual void Update()

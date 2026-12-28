@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using HPVR.UI;
 using Il2CppHouseParty.Interface;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,6 +21,9 @@ namespace HPVR.Gameplay.Patches
                     item.RectTransform.localPosition = new Vector3(item.RectTransform.localPosition.x - 260, item.RectTransform.localPosition.y);
                     item.RectTransform.transform.GetComponentInChildren<Image>().enabled = false;
                 }
+
+                MessageHandler.Singleton._canvas.GetComponent<WorldSpaceOverlayUI>().Start();
+                MessageHandler.Singleton._canvas.sortingOrder = 1;
                 //MessageHandler.Singleton.Canvas.GetComponent<WorldSpaceOverlayUI>().Start();
             }
         }

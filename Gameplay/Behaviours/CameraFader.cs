@@ -33,7 +33,7 @@ namespace HPVR.Gameplay.Behaviours
                 {
                     MelonLogger.Msg("start fade");
                     inFade = true;
-                    ScreenFade.Singleton?.FadeIn();
+                    ScreenFade.Singleton?.FadeOut();
                     //SteamVRFade.View(Color.black, 0.2f);
                 }
             }
@@ -43,7 +43,7 @@ namespace HPVR.Gameplay.Behaviours
                 {
                     MelonLogger.Msg("end fade");
                     inFade = false;
-                    ScreenFade.Singleton?.FadeOut();
+                    ScreenFade.Singleton?.FadeIn();
                     //SteamVRFade.View(Color.clear, 0.2f);
                 }
             }

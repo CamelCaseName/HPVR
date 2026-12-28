@@ -17,7 +17,7 @@ namespace HPVR.UI
     {
         public static readonly HashSet<Canvas> canvasses = new();
         public static readonly HashSet<Dropdown> dropdowns = new();
-        private static readonly Dictionary<Canvas, bool> SetUpCanvas = new();
+        public static readonly Dictionary<Canvas, bool> SetUpCanvas = new();
         private static readonly Dictionary<Canvas, int> SetUpCanvasFrameCount = new();
         private static readonly Dictionary<Canvas, int> OldCanvasSortOrder = new();
         internal static readonly HashSet<MonoBehaviour> UIElements = new();
@@ -111,7 +111,7 @@ namespace HPVR.UI
                         //move back or forth depending on canvas sort order. max is about 32k
                         int sortorder = (OldCanvasSortOrder[canvas] / 350000);
                         canvas.transform.position = SteamVRCamera.instance.transform.position + (SteamVRCamera.instance.transform.rotation * Vector3.forward * (1.6f + sortorder));
-                        canvas.transform.rotation = SteamVRCamera.instance.transform.rotation;
+                        canvas.transform.eulerAngles = new(SteamVRCamera.instance.transform.eulerAngles.x, SteamVRCamera.instance.transform.eulerAngles.y, 0);
 
                         //update if we got a new child after setting the first one up
                         //if (canvas.transform.parent.name == "QuestPopup")
@@ -132,63 +132,37 @@ namespace HPVR.UI
 
                         if (!SetUpCanvas[canvas])
                         {
-                            //if (SetUpCanvasFrameCount[canvas] < 1)
-                            //{
-                            //    SetUpCanvasFrameCount[canvas]++;
-                            //}
-                            //else
+                            SetUpCanvas[canvas] = true;
+                            //canvas has been active for more than x frames so we can set up all childs
+                            var childs = canvas.transform.GetComponentsInChildren<RectTransform>();
+                            foreach (var child in childs)
                             {
-                                SetUpCanvas[canvas] = true;
-                                //canvas has been active for more than x frames so we can set up all childs
-                                var childs = canvas.transform.GetComponentsInChildren<RectTransform>();
-                                foreach (var child in childs)
-                                {
-                                    child.transform.localEulerAngles = Vector3.zero;
-                                }
-                                if (canvas.transform.parent.name == "QuestPopup")
-                                {
-                                    //var content = canvas.transform.GetChild(0);
-                                    //for (int i = 1; i < canvas.transform.childCount; i++)
-                                    //{
-                                    //    MelonLogger.Msg(canvas.transform.parent.parent.name + "/" + canvas.transform.parent.name + "/" + canvas.transform.name + "/" + canvas.transform.GetChild(i).name);
-                                    //    canvas.transform.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
-                                    //    canvas.transform.GetChild(i).localScale = new(5, 5, 5);
-                                    //    canvas.transform.GetChild(i).localEulerAngles = new(-20, 0, 0);
-                                    //    canvas.transform.GetChild(i).GetChild(0).localEulerAngles = new(0, 180, 0); //title
-                                    //    canvas.transform.GetChild(i).GetChild(0).localPosition = new(0, 0, 0); //title
-                                    //}
-                                    //canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
-                                }
-                                else if (canvas.transform.parent.name == "OpportunityWindow")
-                                {
-                                    //get the actual content holder rect
-                                    Transform content = canvas.transform.GetChild(0).GetChild(1).GetChild(0).GetChild(0);
-                                    var count = content.GetChildCount();
-                                    for (int i = 0; i < count; i++)
-                                    {
-                                        var childRoot = content.GetChild(i);
-                                        if (!childRoot.name.StartsWith("Opportunity"))
-                                        {
-                                            continue;
-                                        }
-                                        //go through all quest descriptions
-                                        for (int j = 0; j < childRoot.GetChild(0).GetChildCount(); j++)
-                                        {
-                                            RectTransform? desc = childRoot.GetChild(0).GetChild(j).GetChild(1).GetComponent<RectTransform>();
-
-                                            desc.sizeDelta = new(390, 100);
-                                            desc.transform.localScale = new(0.7f, 0.7f, 0.7f);
-                                            desc.transform.parent.localScale = new(1.7f, 1.7f, 1.7f);
-                                            //desc.transform.parent.parent.localPosition = new(-180, -55, 0);
-                                            desc.transform.parent.GetChild(0).localPosition = new(0, 67, 0);
-                                            desc.transform.parent.localPosition = new(0, -80 + (j * -80), 0);
-                                            desc.transform.localPosition = new(0, -40, 0);
-                                            desc.transform.parent.parent.localPosition = new(-50, -55, 0);
-                                            desc.transform.parent.parent.localScale = new(0.95f, 0.95f, 0.95f);
-                                            //desc.pivot
-                                        }
-                                    }
-                                }
+                                child.transform.localEulerAngles = Vector3.zero;
+                            }
+                            if (canvas.transform.parent.name == "QuestPopup")
+                            {
+                                //var content = canvas.transform.GetChild(0);
+                                //for (int i = 1; i < canvas.transform.childCount; i++)
+                                //{
+                                //    MelonLogger.Msg(canvas.transform.parent.parent.name + "/" + canvas.transform.parent.name + "/" + canvas.transform.name + "/" + canvas.transform.GetChild(i).name);
+                                //    canvas.transform.GetChild(i).localPosition = new Vector3(200 + 700, 300 + (i * 200), 0);
+                                //    canvas.transform.GetChild(i).localScale = new(5, 5, 5);
+                                //    canvas.transform.GetChild(i).localEulerAngles = new(-20, 0, 0);
+                                //    canvas.transform.GetChild(i).GetChild(0).localEulerAngles = new(0, 180, 0); //title
+                                //    canvas.transform.GetChild(i).GetChild(0).localPosition = new(0, 0, 0); //title
+                                //}
+                                //canvas.GetComponent<RectTransform>().localPosition = Vector3.zero;
+                                //canvas.gameObject.AddComponent<WorldSpaceOverlayUI>();
+                            }
+                            else if (canvas.transform.parent.name == "Messages")
+                            {
+                                canvas.GetComponent<WorldSpaceOverlayUI>().Start();
+                                canvas.sortingOrder = 1;
+                            }
+                            else if (canvas.transform.parent.name == "OpportunityWindow")
+                            {
+                                //get the actual content holder rect
+                                UpdateOpportunityCanvas(canvas);
                             }
                         }
                     }
@@ -198,6 +172,36 @@ namespace HPVR.UI
                         MelonLogger.Error(e);
                         continue;
                     }
+                }
+            }
+        }
+
+        public static void UpdateOpportunityCanvas(Canvas canvas)
+        {
+            Transform content = canvas.transform.GetChild(0).GetChild(1).GetChild(0).GetChild(0);
+            var count = content.GetChildCount();
+            for (int i = 0; i < count; i++)
+            {
+                var childRoot = content.GetChild(i);
+                if (!childRoot.name.StartsWith("Opportunity"))
+                {
+                    continue;
+                }
+                //go through all quest descriptions
+                for (int j = 0; j < childRoot.GetChild(0).GetChildCount(); j++)
+                {
+                    RectTransform? desc = childRoot.GetChild(0).GetChild(j).GetChild(1).GetComponent<RectTransform>();
+
+                    desc.sizeDelta = new(390, 100);
+                    desc.transform.localScale = new(0.7f, 0.7f, 0.7f);
+                    desc.transform.parent.localScale = new(1.7f, 1.7f, 1.7f);
+                    //desc.transform.parent.parent.localPosition = new(-180, -55, 0);
+                    desc.transform.parent.GetChild(0).localPosition = new(0, 67, 0);
+                    desc.transform.parent.localPosition = new(0, -80 + (j * -80), 0);
+                    desc.transform.localPosition = new(0, -40, 0);
+                    desc.transform.parent.parent.localPosition = new(-50, -55, 0);
+                    desc.transform.parent.parent.localScale = new(0.95f, 0.95f, 0.95f);
+                    //desc.pivot
                 }
             }
         }
@@ -606,7 +610,7 @@ namespace HPVR.UI
         //    return;
         //}
 
-        //todo for the color picker it seems we just want to call the colorjoysticks ondrag ourselfs
+        //todo (later) for the color picker it seems we just want to call the colorjoysticks ondrag ourselfs
         //if the position is right it should be fine, seems we send the wrong coordinates
         //we already have to translate the hit coords into the local points for the object beforehand
 
