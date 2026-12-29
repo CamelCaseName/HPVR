@@ -54,7 +54,7 @@ namespace HPVR
         private static int lastShot = -1;
         private static CinemachineBrain? cinemachineBrain;
         private static bool shownLoadingScreenInfo = false;
-        //todo (later) turn into option
+        // 0 = none, 1 = fxaa, 2 = smaa
         private readonly int AA = 2;
 
         private readonly List<BoxCollider> colliders = new(5);
@@ -83,7 +83,6 @@ namespace HPVR
         private static int lastOption = -1;
         private static int CutsceneShotCount = 0;
         private static float lastOpportunityInteract = 0;
-        // 0 = none, 1 = fxaa, 2 = smaa
         static HPVR()
         {
             //MelonLogger.Msg("Static init");
@@ -97,6 +96,15 @@ namespace HPVR
         public HPVR()
         {
             Instance ??= this;
+            settings = MelonPreferences.CreateCategory("Freecam");
+            lagCompensationFactor = settings.HasEntry(nameof(lagCompensationFactor))
+                ? (MelonPreferences_Entry<float>)settings.GetEntry(nameof(lagCompensationFactor))
+                : settings.CreateEntry(nameof(lagCompensationFactor), 6f);
+            VRSystem.lagCompensationFactor = lagCompensationFactor.Value;
+            AAOpton = settings.HasEntry(nameof(AAOpton))
+                ? (MelonPreferences_Entry<float>)settings.GetEntry(nameof(AAOpton))
+                : settings.CreateEntry(nameof(AAOpton), 2f);
+            AA = (int)AAOpton.Value;
         }
 
         ~HPVR()
@@ -109,6 +117,9 @@ namespace HPVR
         public static VRIK? Vrik { get => vrik; private set => vrik = value; }
         public static FullBodyBipedIK? Fbbik { get => fbbik; private set => fbbik = value; }
         public static bool PlayerInCutScene { get => playerInCutScene; private set => playerInCutScene = value; }
+        private readonly MelonPreferences_Category settings = default!;
+        public static MelonPreferences_Entry<float> lagCompensationFactor = default!;
+        public static MelonPreferences_Entry<float> AAOpton = default!;
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         /////fix LOD distance
@@ -155,6 +166,8 @@ namespace HPVR
             Il2CppHelper.CreateAndSaveToPath(folderPath, "fsrshaders.fsrshaders", ".manifest", "fsrshaders");
 
             UnityHooks.EarlyUpdate += EarlyUpdate;
+
+
         }
 
         public override void OnLateUpdate()

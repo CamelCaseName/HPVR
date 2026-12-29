@@ -21,6 +21,7 @@ using UnityEngine.UI;
 //using UnityEngine.XR;
 using Valve.VR;
 using Valve.VR.InteractionSystem;
+using static Il2CppCinemachine.ClipperLib;
 using Object = UnityEngine.Object;
 
 namespace HPVR.VR
@@ -30,6 +31,7 @@ namespace HPVR.VR
     {
         public const float gravity = -2f;
         private const float Stepheight = 0.3f;
+        public static float lagCompensationFactor = 6f;
         public static bool Gravity = true;
         private static TrackedDevicePoseT[] poses = Array.Empty<TrackedDevicePoseT>();
         public static bool MovementEnabled = true;
@@ -780,7 +782,8 @@ namespace HPVR.VR
 
         public static void UpdateHMDPositions()
         {
-            float seconds = PredictSecondsFromNow() * 2;
+            float seconds = PredictSecondsFromNow();
+            //float seconds = PredictSecondsFromNow() * 2;
             //MelonLogger.Msg("predictd seconds " + seconds);
             poses = new TrackedDevicePoseT[4];
             OpenVR.System.GetDeviceToAbsoluteTrackingPose(ETrackingUniverseOrigin.TrackingUniverseStanding, seconds, poses);
@@ -828,8 +831,19 @@ namespace HPVR.VR
             OpenVR.System.GetTimeSinceLastVsync(ref fSecondsSinceLastVsync, ref zero);
             float fDisplayFrequency = OpenVR.System.GetFloatTrackedDeviceProperty(OpenVR.kUnTrackedDeviceIndexHmd, ETrackedDeviceProperty.PropDisplayFrequencyFloat, ref error);
             float fFrameDuration = 1.0f / fDisplayFrequency;
+            //MelonLogger.Msg($"{fDisplayFrequency}Hz {fFrameDuration}s per frame");
             float fVsyncToPhotons = OpenVR.System.GetFloatTrackedDeviceProperty(OpenVR.kUnTrackedDeviceIndexHmd, ETrackedDeviceProperty.PropSecondsFromVsyncToPhotonsFloat, ref error);
-            return fFrameDuration - fSecondsSinceLastVsync + fVsyncToPhotons;
+            float nextFramefromnow = fFrameDuration - fSecondsSinceLastVsync + fVsyncToPhotons;
+            //MelonLogger.Msg($"{fSecondsSinceLastVsync}vsync {fVsyncToPhotons} photons");
+            //MelonLogger.Msg("next frame in "+nextFramefromnow);
+            if (SteamVR.Instance.hmdType == "frame_hmd")
+            {
+                return nextFramefromnow * lagCompensationFactor; // account for extra delay
+            }
+            else
+            {
+                return nextFramefromnow;
+            }
         }
 
         private static void SetUpSteamActionsIfNeeded()
