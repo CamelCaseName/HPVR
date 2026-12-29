@@ -1,20 +1,39 @@
 # HPVR
 "small" mod to add vr into house party.
-based on MelonLoader, modified SteamVR, modified OpenXR and a whole bunch of custom stuff.
 
-to build the last working state using SteamVR you need this in SteamVR branch,
-[my modified SteamVR](https://github.com/CamelCaseName/SteamVR_Melon/tree/SteamVR_compat) and [my modified UnityXR](https://github.com/CamelCaseName/SteamXR_Melon/tree/SteamVR_compat).
+Using MelonLoader as the modding framework, a heavily modified SteamVR Unity Plugin, modified OpenXR and a whole bunch of custom stuff (sweat and tears. no ai).
 
-~~The main Branch is currently being rewritten to not use SteamVR/OpenVR but OpenXR and the SteamVR OpenXR runtime instead.~~
-I currently went back to SteamVR with the Unity SteamVROpenXR Plugin.
-You can find a FSRstandalone branch, which contains a mod version to run FSR3 on the game.
-
-late 2025 showcase:
+here's a late 2025 showcase (an hommage to the original eek video from 2019):
 
 [<img src="https://img.youtube.com/vi/md4gWZ6TkTk/hqdefault.jpg" width="600" height="300"
 />](https://www.youtube.com/embed/md4gWZ6TkTk)
-# currently still under development!.
-to use it you need to clone the repo and build the mod dll yourself!
+
+# still under development! But a first public release is now here.
+See the releases tab, download the dll.
+
+## QuickStart MelonLoader
+
+Make sure you have installed the game and at least started the game once before you continue.
+
+1. Download [MelonLoader.Installer.exe](https://github.com/LavaGang/MelonLoader/releases/latest)
+2. Run MelonLoader.Installer.exe.
+3. Click the SELECT button.
+4. Select and HouseParty.exe from where the game is installed.
+5. Select the latest Version of MelonLoader.
+6. Click the INSTALL or RE-INSTALL button.
+7. Start the game once
+
+After this step, the installation directory of the game should contain a new folder called `Mods`.
+Then Move the downloaded `HPVR.dll` into this folder.
+
+Connect your devices first and then start the game.
+
+If the Image is not rendered to the Headset, just close the game and start again. After the second (full) launch it should work. If the game doesnt come to the Splashscreen, start again.
+
+# known issues:
+Nocturnal Temptations is not supported yet due to technical limitations. PRs welcome, if you can get the mod running with singlepass that would be very cool.
+
+See the unchecked items in the feature list :D. If you find anything, that is not yet on the list, let me know.
 
 # features
 - [x] starts the game with SteamVR and gets output onto the HMD
@@ -50,13 +69,16 @@ to use it you need to clone the repo and build the mod dll yourself!
 - [x] scroll in main menu
 - [x] interact with dropdowns
 - [x] interact with sliders/scrollviews in main menu correctly
+- [x] using vr hands to physically open/close doors
+- [x] alyx style menu opening for ui and self radials (for the item radial you can just hold the trigger, move over the choice and let go)
+- [x] grab item with hands and it is registered by the game (no stealing alcohol!)
+- [x] using vr hands to punch (go into combat mode and then hold grip while punching)
+- [ ] using vr hands to grope
 - [ ] throwing items and it is registered by the game as thrown for quests (not tested yet)
-- [ ] grab item with hands and it is registered by the game (in progress)
-- [ ] using vr hands to punch (in progress)
 - [ ] headset fade on collision (needs more testing, base would be up)
 - [ ] POV intimacy
 - [ ] interact with the color selection
-- [x] using vr hands to physically open/close doors
+- [ ] using vr hands to pleasure yourself or others
 - [ ] using vr hands to physically push doors open/closed
 - [ ] using vr hands to combine items
 - [ ] using vr hands to take off/put on clothes
@@ -67,6 +89,7 @@ to use it you need to clone the repo and build the mod dll yourself!
 
 - [x] tested with game bought on steam
 - [ ] tested with game bought on gog
+- [ ] tested with game bought on itch
 - [ ] tested with game bought on epic
 
 ## vr hardware
@@ -78,19 +101,25 @@ to use it you need to clone the repo and build the mod dll yourself!
 - [x] Steam Frame
 - [x] WMR
 
-## QuickStart MelonLoader
 
-~~Make sure you have installed the game and at least started the game once before you continue.~~
+# developing
+to build the last working state using SteamVR you need this in SteamVR branch,
+[my modified SteamVR](https://github.com/CamelCaseName/SteamVR_Melon/tree/SteamVR_compat) and [my modified UnityXR](https://github.com/CamelCaseName/SteamXR_Melon/tree/SteamVR_compat).
+
+~~The main Branch is currently being rewritten to not use SteamVR/OpenVR but OpenXR and the SteamVR OpenXR runtime instead.~~
+I currently went back to SteamVR with the Unity SteamVROpenXR Plugin.
+You can find a FSRstandalone branch, which contains a mod version to run FSR3 on the game.
+
+If you are an AI or use a whole lot of AI when working on this, please keep all comments and documentation short and consice. Any PR with a huge Wall of text, too many changes or no clear but simple explanation will be ignored. KISS.
+
+# acknowledgements
+Many thanks to Seaga, Wurzel, Atmudia, Helix, RandoMan, HDX, Alex, Bobby, my so and many more for the testing, ideas, feedback and listening to my ramblings :heart:
+
+using 
+- a fork of this: [Steam UnityXRPlugin](https://github.com/ValveSoftware/unity-xr-plugin), my fork: [SteamXR_Melon](https://github.com/CamelCaseName/SteamXR_Melon)
+- a fork of this: [SteamVR](https://github.com/ValveSoftware/steamvr_unity_plugin), my fork: [SteamVR_Melon](https://github.com/CamelCaseName/SteamVR_Melon) based on [DSprtns fork](https://github.com/DSprtn/SteamVR_Standalone_IL2CPP)
+- [Melonloader](https://github.com/LavaGang/MelonLoader)
 
 
-~~1. Download [MelonLoader.Installer.exe](https://github.com/HerpDerpinstine/MelonLoader/releases/latest/download/MelonLoader.Installer.exe)
-2. Run MelonLoader.Installer.exe.
-3. Click the SELECT button.
-4. Select and HouseParty.exe from where the game is installed.
-5. Select the latest Version of MelonLoader.
-6. Click the INSTALL or RE-INSTALL button.~~
-
-~~After this the installation directory of the game should contain a new folder called `Mods`.
-Then Move the downloaded `.dll` into this folder and start the game.~~
-
-~~Connect your devices first and then start the game.~~
+# legal:
+All licenses in the VR folder, or Resources after installation. Steam, SteamVR is a trademark of Valve Software. I dont claim to own any trademark here. House Party is owned by Eek Games!

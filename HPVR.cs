@@ -113,7 +113,6 @@ namespace HPVR
         private static MelonPreferences_Category settings = default!;
         public static MelonPreferences_Entry<float> lagCompensationFactor = default!;
         public static MelonPreferences_Entry<float> AAOpton = default!;
-        private static GameObject debugger = null;
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         /////fix LOD distance
