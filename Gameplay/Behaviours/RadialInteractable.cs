@@ -118,11 +118,10 @@ namespace HPVR.Gameplay.Behaviours
         internal static void SetRadialPos(Vector3 point)
         {
             //only done once
-            radialCanvas ??= GameObject.Find("RadialMenuCanvas").GetComponent<Canvas>()?.transform;
+            radialCanvas = RadialMenu.Singleton._canvas.transform;
 
             if (radialCanvas == null)
             {
-                radialCanvas = GameObject.Find("RadialMenuCanvas").GetComponent<Canvas>()?.transform;
                 MelonLogger.Msg("didnt find radialcanvas");
                 return;
             }

@@ -31,6 +31,7 @@ namespace HPVR.Gameplay.Behaviours
             interactable.HandHoverUpdate += HandHoverUpdate;
             interactable.OnHandHoverBegin += OnHandHoverBegin;
             interactable.OnHandHoverEnd += OnHandHoverEnd;
+            MelonLogger.Msg("added punchable to " + npc?.name);
         }
 
         protected virtual void Update()
@@ -51,6 +52,7 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         private void OnHandHoverBegin(Hand hand, Vector2 pos, bool posIsValid)
         {
+            //MelonLogger.Msg(npc?.name + " hovered " + hand.IsHoveredByHand);
             //only go off the collider, so without hit pos
             if (!hand.IsHoveredByHand)
             {
@@ -61,26 +63,27 @@ namespace HPVR.Gameplay.Behaviours
                 return;
             }
             //fist made && in combat mode
-            if ((CombatController.Singleton?.IsShowing ?? false) && hand.grabGripAction.state && hand.GetTrackedObjectVelocity().sqrMagnitude > 0.3f)
+            //MelonLogger.Msg("speed " + hand.GetTrackedObjectVelocity().sqrMagnitude);
+            if ((CombatController.Singleton?.IsShowing ?? false) && hand.grabGripAction.state && hand.GetTrackedObjectVelocity().sqrMagnitude > 2f)
             {
-                MelonLogger.Msg("hit " + npc.name + " with the fist");
+                //MelonLogger.Msg("hit " + npc.name + " with the fist");
                 if (!firstHit)
                 {
                     //starting a fight works now. dont think our hits work
-                    MelonLogger.Msg(npc.name + " Fight started");
+                    //MelonLogger.Msg(npc.name + " Fight started");
                     //only do this setup at the beginning
                     npc.Combat.CombatActive = true;
                     PlayerCharacter.Player.Combat.CombatActive = true;
                     ValueStore.SetProperty("Player", Il2CppEekEvents.InteractiveProperties.HitsGirls, true);
                     ValueStore.SetProperty(npc.name, Il2CppEekEvents.InteractiveProperties.HitsGirls, true);
                     npc.SendEvent((int)CEvents.SetTarget, ComponentTypes.Combat, false, PlayerCharacter.Player.gameObject);
+                    firstHit = true;
                 }
                 //PlayerCharacter.Player.SendEvent((int)CEvents.Attack, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
                 ////npc.SendEvent((int)CEvents.AttackLanded, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
                 //npc.Combat._playerAttackOnsetCrossHairNPC = npc;
                 //npc.SendEvent((int)CEvents.TakeDamage, ComponentTypes.All, false, (Il2CppSystem.Object)(object)Importance.VeryImportant);
 
-                //fix combat system, use combat command to understand it
                 //we send the player the attack(60) cevent with an int32 as the data. should be 0x4b
                 //then we invoke the player onplayerattacking delegate
                 npc.Combat.Target = PlayerCharacter.Player.gameObject;
@@ -99,22 +102,17 @@ namespace HPVR.Gameplay.Behaviours
                 };
                 if (PlayerCharacter.Player.EnergyPoints > attackCost)
                 {
-                    MelonLogger.Msg("run attack");
-                    //
                     PlayerCharacter.Player.EnergyPoints -= attackCost;
-
-                    MelonLogger.Msg("run attack2");
                     PlayerCharacter.Player.SetLastHit(npc);
-                    MelonLogger.Msg("run attack3");
-                    PlayerCharacter.Player.SendEvent((int)CEvents.Attack, ComponentTypes.All, false, (Il2CppSystem.Object)(object)0x45);
+                    //PlayerCharacter.Player.SendEvent((int)CEvents.Attack, ComponentTypes.All, false, (Il2CppSystem.Object)(object)0x45);
                     //npc.SendEvent((int)CEvents.TakeDamage, ComponentTypes.All, false, (Il2CppSystem.Object)(object)10f); 
                     //maybe just set target and stuff manually? but it would be cooler if we could just run one event ahand have all
-                    MelonLogger.Msg("run attack4");
-                    PlayerCharacter.Player.SendEvent((int)CEvents.AttackImpact, ComponentTypes.All, false);
+                    //PlayerCharacter.Player.SendEvent((int)CEvents.AttackImpact, ComponentTypes.All, false);
 
                     //we dont end up calling this bit here???
-                    MelonLogger.Msg("Player health: " + PlayerCharacter.Player.Combat.Health.Value);
-                    MelonLogger.Msg(npc.name + " health: " + npc.Combat.Health.Value);
+                    npc.Combat.Health.Set(npc.Combat.Health.Value - attackCost * 2);
+                    //MelonLogger.Msg("Player health: " + PlayerCharacter.Player.Combat.Health.Value);
+                    //MelonLogger.Msg(npc.name + " health: " + npc.Combat.Health.Value);
                 }
                 else //we cannot attack yet
                 {

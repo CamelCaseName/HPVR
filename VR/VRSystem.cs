@@ -52,7 +52,7 @@ namespace HPVR.VR
         private static string fallback_point = string.Empty;
         private static string fallback_relaxed = string.Empty;
         private static LayerMask defaultHandMask = LayerMask.GetMask("Default", "UI", "InteractiveItems", "InteractiveItemsHighlighted", "Ragdolls", "Ground", "Walls");
-        private static LayerMask defaultHoverMask = LayerMask.GetMask("Default", "InteractiveItems", "InteractiveItemsHighlighted", "Doors", "Walls", "Characters", "Ragdolls"); //doors is a layer, but some doors are on walls
+        private static LayerMask defaultHoverMask = LayerMask.GetMask("Default", "InteractiveItems", "InteractiveItemsHighlighted", "Doors", "Walls", "Character", "Ragdolls"); //doors is a layer, but some doors are on walls
         private static Vector3 hmdAbsoluteLastPosition = new();
         private static Vector3 hmdRotationPositionOffset = new();
         private static Vector3 vrCamPosition = new(0, 1.75f, 0);

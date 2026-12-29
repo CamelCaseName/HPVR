@@ -1465,6 +1465,8 @@ namespace HPVR
                         }
                         else
                         {
+                            OpportunityWindowManager.Singleton.Toggle();
+                            OpportunityWindowManager.Singleton.Toggle();
                             OpportunityWindowManager.Singleton.ShowMemories();
                             var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
                             foreach (var child in childs)

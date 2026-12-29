@@ -192,16 +192,16 @@ namespace HPVR.UI
                 {
                     RectTransform? desc = childRoot.GetChild(0).GetChild(j).GetChild(1).GetComponent<RectTransform>();
 
+                    desc.localScale = new(0.7f, 0.7f, 0.7f);
+                    desc.parent.localScale = new(1.7f, 1.7f, 1.7f);
+                    desc.parent.parent.localScale = new(0.95f, 0.95f, 0.95f);
                     desc.sizeDelta = new(390, 100);
-                    desc.transform.localScale = new(0.7f, 0.7f, 0.7f);
-                    desc.transform.parent.localScale = new(1.7f, 1.7f, 1.7f);
-                    //desc.transform.parent.parent.localPosition = new(-180, -55, 0);
-                    desc.transform.parent.GetChild(0).localPosition = new(0, 67, 0);
-                    desc.transform.parent.localPosition = new(0, -80 + (j * -80), 0);
-                    desc.transform.localPosition = new(0, -40, 0);
-                    desc.transform.parent.parent.localPosition = new(-50, -55, 0);
-                    desc.transform.parent.parent.localScale = new(0.95f, 0.95f, 0.95f);
-                    //desc.pivot
+                    desc.parent.parent.localPosition = new(-50, -55, 0); // holder
+                    desc.parent.GetChild(0).localPosition = new(-210, 67, 0); //title
+                    desc.parent.GetChild(2).localPosition = new(60, 67, 0); //Completed
+                    desc.parent.GetChild(3).localPosition = new(60, 67, 0); //failed
+                    desc.localPosition = new(-210, 45, 0); // description text
+                    desc.parent.localPosition = new(215, -80 + (j * -80), 0);
                 }
             }
         }
