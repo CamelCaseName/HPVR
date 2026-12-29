@@ -70,7 +70,7 @@ namespace HPVR.Gameplay.Behaviours
                 }
                 if (uIElement.scrollRect != null)
                 {
-                    MelonLogger.Msg($"{name} scrolling");
+                    //MelonLogger.Msg($"{name} scrolling");
                     uIElement.UpdateScroll();
                 }
             }

@@ -99,7 +99,7 @@ namespace HPVR.Gameplay.Behaviours
 
         public static void ToggleRadial(Vector3 point, InteractiveItem item)
         {
-            MelonLogger.Msg("toggling radial on for " + item.name);
+            //MelonLogger.Msg("toggling radial on for " + item.name);
             bool alreadyOpen = InteractionManager.Singleton.CurrentFocusedItem == item;
             InteractionManager.Singleton.CurrentFocusedItem = item;
             InteractiveItem.ActiveItem = item;
