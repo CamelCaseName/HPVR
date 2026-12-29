@@ -26,7 +26,7 @@ Make sure you have installed the game and at least started the game once before 
 After this step, the installation directory of the game should contain a new folder called `Mods`.
 Then Move the downloaded `HPVR.dll` into this folder.
 
-Connect your devices first and then start the game.
+Start SteamVR, connect your devices and _then_ start the game.
 
 If the Image is not rendered to the Headset, just close the game and start again. After the second (full) launch it should work. If the game doesnt come to the Splashscreen, start again.
 
