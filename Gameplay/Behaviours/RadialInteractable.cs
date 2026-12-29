@@ -1,4 +1,5 @@
 ﻿using HPVR.UI;
+using Il2CppEekCharacterEngine;
 using Il2CppEekCharacterEngine.Interaction;
 using Il2CppEekEvents.Helper;
 using Il2CppEekUI;
@@ -22,8 +23,8 @@ namespace HPVR.Gameplay.Behaviours
         //-------------------------------------------------
         protected virtual void Awake()
         {
-            interactable =this.GetComponent<Interactable>();
-            interactiveItem =this.GetComponent<InteractiveItem>();
+            interactable = this.GetComponent<Interactable>();
+            interactiveItem = this.GetComponent<InteractiveItem>();
             interactable.HandHoverUpdate += HandHoverUpdate;
             interactable.OnHandHoverBegin += OnHandHoverBegin;
             interactable.OnHandHoverEnd += OnHandHoverEnd;
@@ -88,7 +89,7 @@ namespace HPVR.Gameplay.Behaviours
             }
             //MelonLogger.Msg(name + ": " + hand.name + " hovering over " + gameObject.name + " - " + lastInteract?.name);
 
-            if (lastInteract?.name == name  && hand.uiInteractAction.GetStateDown(hand.handType))
+            if (lastInteract?.name == name && hand.uiInteractAction.GetStateDown(hand.handType) && !GameManager.Singleton.IsGameOver)
             {
                 ToggleRadial(point, interactiveItem);
 
@@ -121,6 +122,7 @@ namespace HPVR.Gameplay.Behaviours
 
             if (radialCanvas == null)
             {
+                radialCanvas = GameObject.Find("RadialMenuCanvas").GetComponent<Canvas>()?.transform;
                 MelonLogger.Msg("didnt find radialcanvas");
                 return;
             }

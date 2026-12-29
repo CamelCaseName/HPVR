@@ -69,7 +69,7 @@ namespace HPVR.Gameplay.Behaviours
                 enabled = false;
                 return;
             }
-            if (wasInteractedWithThisFrame)
+            if (wasInteractedWithThisFrame || GameManager.Singleton.IsGameOver)
             {
                 return;
             }

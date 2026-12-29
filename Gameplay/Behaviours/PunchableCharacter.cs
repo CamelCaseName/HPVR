@@ -61,7 +61,7 @@ namespace HPVR.Gameplay.Behaviours
                 return;
             }
             //fist made && in combat mode
-            if ((CombatController.Singleton?.IsShowing ?? false) && hand.grabGripAction.state && hand.GetTrackedObjectVelocity().sqrMagnitude > 1.5f)
+            if ((CombatController.Singleton?.IsShowing ?? false) && hand.grabGripAction.state && hand.GetTrackedObjectVelocity().sqrMagnitude > 0.3f)
             {
                 MelonLogger.Msg("hit " + npc.name + " with the fist");
                 if (!firstHit)
@@ -103,10 +103,13 @@ namespace HPVR.Gameplay.Behaviours
                     //
                     PlayerCharacter.Player.EnergyPoints -= attackCost;
 
+                    MelonLogger.Msg("run attack2");
                     PlayerCharacter.Player.SetLastHit(npc);
-                    PlayerCharacter.Player.SendEvent(new() { Type = (int)CEvents.Attack, From = ComponentTypes.All, To = ComponentTypes.All, Data = new((Il2CppSystem.Object)(object)0x45) });
+                    MelonLogger.Msg("run attack3");
+                    PlayerCharacter.Player.SendEvent((int)CEvents.Attack, ComponentTypes.All, false, (Il2CppSystem.Object)(object)0x45);
                     //npc.SendEvent((int)CEvents.TakeDamage, ComponentTypes.All, false, (Il2CppSystem.Object)(object)10f); 
                     //maybe just set target and stuff manually? but it would be cooler if we could just run one event ahand have all
+                    MelonLogger.Msg("run attack4");
                     PlayerCharacter.Player.SendEvent((int)CEvents.AttackImpact, ComponentTypes.All, false);
 
                     //we dont end up calling this bit here???

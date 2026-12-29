@@ -82,6 +82,7 @@ namespace HPVR
         private static bool radialMovementWasUI = false;
         private static int lastOption = -1;
         private static int CutsceneShotCount = 0;
+        private static float lastOpportunityInteract = 0;
         // 0 = none, 1 = fxaa, 2 = smaa
         static HPVR()
         {
@@ -111,8 +112,6 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         /////fix LOD distance
-        /////fix reloading saves ->  fully resetting when leaving gamemain
-        /////fix wip use hand movement or cursor direction for selection in the radials while holding the button down
 
         //todo (later) use headset movement in POV sex
         //todo (later) only do arm IK in POV sex
@@ -175,6 +174,11 @@ namespace HPVR
             inDisclaimer = sceneName == "Disclaimer";
             GameMainLateStarted = false;
 
+            QualitySettings.lodBias = 2000;
+            //Camera.main.GetComponent<HDAdditionalCameraData>();
+            //var x = new RenderPipelineSettings();
+            //    x.lodBias
+
             VRSystem.Gravity = inMainMenu || inGameMain;
             VRSystem.SetUpSteamVRUnity();
             VRSystem.SyncPlayerAndHMD();
@@ -229,7 +233,6 @@ namespace HPVR
             {
                 UIManager.UpdateUIPos = false;
                 SetUpGraphicsSettings();
-                QualitySettings.lodBias *= 2f;
 
                 Player.instance.leftHand.useHoverSphere = false;
                 Player.instance.leftHand.useControllerHoverComponent = false;
@@ -289,6 +292,7 @@ namespace HPVR
             }
             if (!inGameMain)
             {
+                createdPlayerHandTargets = false;
                 UIManager.OnSceneChange();
             }
 
@@ -325,6 +329,16 @@ namespace HPVR
 
             if (inGameMain)
             {
+                if (GameManager.Singleton.IsGameOver)
+                {
+                    Camera.main.transform.parent = null;
+                    Camera.main.gameObject.SetActive(true);
+                    if (GameMenu.Singleton.IsShowing && GameOverManager.Singleton.IsShowing)
+                    {
+                        EnableLasers();
+                        GameOverManager.Singleton.Toggle();
+                    }
+                }
                 UpdateHPPlayerPositiion();
                 //update position during cutscene
                 UpdatePositionDuringCutscene();
@@ -376,7 +390,7 @@ namespace HPVR
 
         private static void UpdateRadialHandSelection()
         {
-            float minDistance = 0.4f;
+            float minDistance = 0.05f;
             if (UIRadialMenu.Singleton == null || RadialMenu.Singleton == null || (!UIRadialMenu.Singleton.IsShowing && !RadialMenu.Singleton.IsShowing))
             {
                 inRadialMovement = false;
@@ -388,11 +402,12 @@ namespace HPVR
             {
                 if (UIRadialMenu.Singleton.IsShowing && !inRadialMovement)
                 {
-                    MelonLogger.Msg("ui radial was opened left");
+                    DisableLasers();
+                    //MelonLogger.Msg("ui radial was opened left");
                     inRadialMovement = true;
                     radialMovementWasUI = true;
                     radialInputStartPos = Player.instance.leftHand.transform.position;
-                    radialInputStartForward = Quaternion.Euler(Laser.LeftLaser.LaserBeam.up);
+                    radialInputStartForward = Quaternion.Euler(-Laser.LeftLaser.LaserBeam.up);
                 }
                 if (UIRadialMenu.Singleton.IsShowing & inRadialMovement)
                 {
@@ -403,11 +418,12 @@ namespace HPVR
             {
                 if (UIRadialMenu.Singleton.IsShowing && !inRadialMovement)
                 {
-                    MelonLogger.Msg("ui radial was opened right");
+                    DisableLasers();
+                    //MelonLogger.Msg("ui radial was opened right");
                     inRadialMovement = true;
                     radialMovementWasUI = true;
                     radialInputStartPos = Player.instance.rightHand.transform.position;
-                    radialInputStartForward = Quaternion.Euler(Laser.RightLaser.LaserBeam.up);
+                    radialInputStartForward = Quaternion.Euler(-Laser.RightLaser.LaserBeam.up);
                 }
                 if (UIRadialMenu.Singleton.IsShowing & inRadialMovement)
                 {
@@ -418,11 +434,12 @@ namespace HPVR
             {
                 if (RadialMenu.Singleton.IsShowing && !inRadialMovement)
                 {
-                    MelonLogger.Msg("radial was opened left");
+                    DisableLasers();
+                    //MelonLogger.Msg("radial was opened left");
                     inRadialMovement = true;
                     radialMovementWasUI = true;
                     radialInputStartPos = Player.instance.leftHand.transform.position;
-                    radialInputStartForward = Quaternion.Euler(Laser.LeftLaser.LaserBeam.up);
+                    radialInputStartForward = Quaternion.Euler(-Laser.LeftLaser.LaserBeam.up);
                 }
                 else if (RadialMenu.Singleton.IsShowing & inRadialMovement)
                 {
@@ -433,11 +450,12 @@ namespace HPVR
             {
                 if (RadialMenu.Singleton.IsShowing && !inRadialMovement)
                 {
-                    MelonLogger.Msg("radial was opened right");
+                    DisableLasers();
+                    //MelonLogger.Msg("radial was opened right");
                     inRadialMovement = true;
                     radialMovementWasUI = true;
                     radialInputStartPos = Player.instance.rightHand.transform.position;
-                    radialInputStartForward = Quaternion.Euler(Laser.RightLaser.LaserBeam.up);
+                    radialInputStartForward = Quaternion.Euler(-Laser.RightLaser.LaserBeam.up);
                 }
                 else if (RadialMenu.Singleton.IsShowing & inRadialMovement)
                 {
@@ -446,6 +464,7 @@ namespace HPVR
             }
             else
             {
+                EnableLasers();
                 lastOption = -1;
                 inRadialMovement = false;
                 radialInputStartPos = Vector3.zero;
@@ -455,36 +474,56 @@ namespace HPVR
             void HandleUIRadial(Hand hand)
             {
                 var diff = hand.transform.position - radialInputStartPos;
-                if (diff.magnitude > minDistance)
+                var newP = (radialInputStartForward * diff);
+                newP.z = 0;
+                if (newP.magnitude > minDistance)
                 {
-                    var newP = (radialInputStartForward * diff);
                     var count = UIRadialMenu.Singleton._currentOptions.Count;
                     var anglePerOption = 360 / count;
                     var angle = -Mathf.Atan2(newP.y, newP.x) / (2 * Mathf.PI) * 360 + 90;
-                    angle += (anglePerOption / 2); //by adding here we obtain 0 as the left edge of the radian sector centered on the upermost option.
+                    angle -= (anglePerOption / 2); //by adding here we obtain 0 as the left edge of the radian sector centered on the upermost option.
                     if (angle < 0)
                     {
                         angle += 360;
                     }
-                    var option = (int)Mathf.Ceil(angle / anglePerOption);
+                    angle = 360 - angle;
+                    // Debug.DrawRay(radialInputStartPos, radialInputStartForward.eulerAngles, Color.green);
+                    //Debug.DrawLine(radialInputStartPos, hand.transform.position, Color.red);
+                    var option = (int)Mathf.Floor(angle / anglePerOption);
+                    if (option < 0)
+                    {
+                        option = 0;
+                    }
+                    //MelonLogger.Msg($"angle: {angle} -> {option} out of {count}");
                     Button selectedButton = UIRadialMenu.Singleton.buttons[option];
-                    MelonLogger.Msg($"angle: {angle} -> {option} out of {count}");
+                    Button lastselectedButton = null;
+                    if (lastOption >= 0)
+                    {
+                        lastselectedButton = UIRadialMenu.Singleton.buttons[lastOption];
+                    }
                     //player just let go, so we select that option
-                    if (hand.uiInteractAction.GetStateUp(hand.handType))
+                    if (!SteamVRActions.hpvr_UI_Radial.GetState(hand.handType))
                     {
                         MelonLogger.Msg("ui submitting option " + option);
-                        InputModule.Instance.Submit(selectedButton.gameObject);
+                        //InputModule.Instance.Submit(selectedButton.gameObject);
+                        selectedButton.onClick.Invoke();
+
+                        EnableLasers();
                     }
                     else if (lastOption != option)//still holding, but chosen a new one
                     {
+                        if (lastOption >= 0)
+                        {
+                            InputModule.Instance.HoverEnd(lastselectedButton.gameObject);
+                        }
                         lastOption = option;
-                        MelonLogger.Msg("ui hovering on new option " + option);
+                        //MelonLogger.Msg("ui hovering on new option " + option);
                         var screenHit = Laser.WorldToUISpace(UIRadialMenu.Singleton._canvas, selectedButton.transform.position);
                         InputModule.Instance.HoverBegin(selectedButton.gameObject, screenHit, true);
                     }
                     else
                     {
-                        MelonLogger.Msg("still on " + option);
+                        // MelonLogger.Msg("still on " + option);
                     }
                 }
             }
@@ -492,36 +531,57 @@ namespace HPVR
             void HandleRadial(Hand hand)
             {
                 var diff = hand.transform.position - radialInputStartPos;
-                if (diff.magnitude > minDistance)
+                var newP = (radialInputStartForward * diff);
+                newP.z = 0;
+                if (newP.magnitude > minDistance)
                 {
-                    var newP = (radialInputStartForward * diff);
                     var count = RadialMenu.Singleton._currentOptions.Count;
                     var anglePerOption = 360 / count;
                     var angle = -Mathf.Atan2(newP.y, newP.x) / (2 * Mathf.PI) * 360 + 90;
-                    angle += (anglePerOption / 2); //by adding here we obtain 0 as the left edge of the radian sector centered on the upermost option.
+                    angle -= (anglePerOption / 2); //by adding here we obtain 0 as the left edge of the radian sector centered on the upermost option.
                     if (angle < 0)
                     {
                         angle += 360;
                     }
-                    var option = (int)Mathf.Ceil(angle / anglePerOption);
+                    angle = 360 - angle;
+                    //Debug.DrawRay(radialInputStartPos, radialInputStartForward.eulerAngles, Color.green);
+                    //Debug.DrawLine(radialInputStartPos, hand.transform.position, Color.red);
+                    var option = (int)Mathf.Floor(angle / anglePerOption);
+                    if (option < 0)
+                    {
+                        option = 0;
+                    }
+                    //MelonLogger.Msg($"angle: {angle} -> {option} out of {count}");
                     Button selectedButton = RadialMenu.Singleton.buttons[option];
-                    MelonLogger.Msg($"angle: {angle} -> {option} out of {count}");
+                    Button lastselectedButton = null;
+                    if (lastOption >= 0)
+                    {
+                        lastselectedButton = UIRadialMenu.Singleton.buttons[lastOption];
+                    }
+                    //MelonLogger.Msg($"angle: {angle} -> {option} out of {count}");
                     //player just let go, so we select that option
-                    if (hand.uiInteractAction.GetStateUp(hand.handType))
+                    if (!SteamVRActions.hpvr_Self_Radial.GetState(hand.handType))
                     {
                         MelonLogger.Msg("submitting option " + option);
-                        InputModule.Instance.Submit(selectedButton.gameObject);
+                        //InputModule.Instance.Submit(selectedButton.gameObject);
+                        selectedButton.onClick.Invoke();
+
+                        EnableLasers();
                     }
                     else if (lastOption != option)//still holding
                     {
+                        if (lastOption >= 0)
+                        {
+                            InputModule.Instance.HoverEnd(lastselectedButton.gameObject);
+                        }
                         lastOption = option;
-                        MelonLogger.Msg("hovering option on new " + option);
+                        //MelonLogger.Msg("hovering option on new " + option);
                         var screenHit = Laser.WorldToUISpace(RadialMenu.Singleton._canvas, selectedButton.transform.position);
                         InputModule.Instance.HoverBegin(selectedButton.gameObject, screenHit, true);
                     }
                     else
                     {
-                        MelonLogger.Msg("still on " + option);
+                        //MelonLogger.Msg("still on " + option);
                     }
                 }
             }
@@ -1013,14 +1073,20 @@ namespace HPVR
             //according to the tutorial:
             MelonLogger.Msg("Setting up VRIK Targets");
             var vriklHand = Object.Instantiate(PlayerCharacter.Player.lHand);
-            vriklHand.parent = Player.instance.leftHand.GetComponent<HandPhysics>().handCollider.transform;
-            vriklHand.localRotation = Quaternion.Euler(300f, 9.5654f, 69.3565f);
-            vriklHand.localPosition = new(0.0138f, 0.0018f, 0.0131f);
+            if (Player.instance.leftHand != null)
+            {
+                vriklHand.parent = Player.instance.leftHand.GetComponent<HandPhysics>().handCollider.transform;
+                vriklHand.localRotation = Quaternion.Euler(300f, 9.5654f, 69.3565f);
+                vriklHand.localPosition = new(0.0138f, 0.0018f, 0.0131f);
+            }
 
             var vrikrHand = Object.Instantiate(PlayerCharacter.Player.rHand);
-            vrikrHand.parent = Player.instance.rightHand.GetComponent<HandPhysics>().handCollider.transform;
-            vrikrHand.localRotation = Quaternion.Euler(300f, 345.7421f, 285.8604f);
-            vrikrHand.localPosition = new(0.0007f, 0.0027f, 0.0031f);
+            if (Player.instance.rightHand != null)
+            {
+                vrikrHand.parent = Player.instance.rightHand.GetComponent<HandPhysics>().handCollider.transform;
+                vrikrHand.localRotation = Quaternion.Euler(300f, 345.7421f, 285.8604f);
+                vrikrHand.localPosition = new(0.0007f, 0.0027f, 0.0031f);
+            }
 
             var vrikneck = Object.Instantiate(PlayerCharacter.Player.Head);
             vrikneck.parent = Player.instance.hmdTransform;
@@ -1028,13 +1094,41 @@ namespace HPVR
             vrikneck.localPosition = new(0, -0.05f, -0.12f);
 
             PlayerModelheight = PlayerCharacter.Player.Gender == Genders.Female ? 1.75f : 1.8f;
-            Object.DestroyImmediate(vrikneck.GetChild(6).gameObject);
-            Object.DestroyImmediate(vrikneck.GetChild(5).gameObject);
-            Object.DestroyImmediate(vrikneck.GetChild(4).gameObject);
-            Object.DestroyImmediate(vrikneck.GetChild(3).gameObject);
-            Object.DestroyImmediate(vrikneck.GetChild(2).gameObject);
-            Object.DestroyImmediate(vrikneck.GetChild(1).gameObject);
-            Object.DestroyImmediate(vrikneck.GetChild(0).gameObject);
+            if (vrikneck.childCount >= 7)
+            {
+                Object.DestroyImmediate(vrikneck.GetChild(6).gameObject);
+            }
+
+            if (vrikneck.childCount >= 6)
+            {
+                Object.DestroyImmediate(vrikneck.GetChild(5).gameObject);
+            }
+
+            if (vrikneck.childCount >= 5)
+            {
+                Object.DestroyImmediate(vrikneck.GetChild(4).gameObject);
+            }
+
+            if (vrikneck.childCount >= 4)
+            {
+                Object.DestroyImmediate(vrikneck.GetChild(3).gameObject);
+            }
+
+            if (vrikneck.childCount >= 3)
+            {
+                Object.DestroyImmediate(vrikneck.GetChild(2).gameObject);
+            }
+
+            if (vrikneck.childCount >= 2)
+            {
+                Object.DestroyImmediate(vrikneck.GetChild(1).gameObject);
+            }
+
+            if (vrikneck.childCount >= 1)
+            {
+                Object.DestroyImmediate(vrikneck.GetChild(0).gameObject);
+            }
+
             Object.DestroyImmediate(Player.instance.hmdTransform.GetChild(5).gameObject);
             Object.DestroyImmediate(Player.instance.hmdTransform.GetChild(2).gameObject);
             Object.DestroyImmediate(Player.instance.hmdTransform.GetChild(1).gameObject);
@@ -1057,8 +1151,14 @@ namespace HPVR
             Vrik.solver.locomotion.footDistance = 0.2f;
             Vrik.solver.locomotion.angleThreshold = 30;
             Vrik.solver.spine.headTarget = vrikneck;
-            Vrik.solver.leftArm.target = vriklHand;
-            Vrik.solver.rightArm.target = vrikrHand;
+            if (Player.instance.leftHand != null)
+            {
+                Vrik.solver.leftArm.target = vriklHand;
+            }
+            if (Player.instance.rightHand != null)
+            {
+                Vrik.solver.rightArm.target = vrikrHand;
+            }
             Vrik.AutoDetectReferences();
             //vrik.GuessHandOrientations();
             Vrik.enabled = true;
@@ -1068,7 +1168,10 @@ namespace HPVR
             //Create interactionobject for finalik
             MelonLogger.Msg("creating left hand open copy");
             LeftHandOpen = new GameObject("lHand").transform;
-            LeftHandOpen.parent = Player.instance.leftHand.transform;
+            if (Player.instance.leftHand != null)
+            {
+                LeftHandOpen.parent = Player.instance.leftHand.transform;
+            }
             LeftHandOpen.localRotation = Quaternion.Euler(290, 100, 330);
             LeftHandRootBone = PlayerCharacter.Player.lHand;
             var lCarpal1 = new GameObject("lCarpal1").transform;
@@ -1143,7 +1246,10 @@ namespace HPVR
 
             MelonLogger.Msg("creating right hand open copy");
             RightHandOpen = new GameObject("rHand").transform;
-            RightHandOpen.parent = Player.instance.rightHand.transform;
+            if (Player.instance.rightHand != null)
+            {
+                RightHandOpen.parent = Player.instance.rightHand.transform;
+            }
             RightHandOpen.localRotation = Quaternion.Euler(290, 100, 330);
             RightHandRootBone = PlayerCharacter.Player.rHand;
             var rCarpal1 = new GameObject("rCarpal1").transform;
@@ -1331,58 +1437,44 @@ namespace HPVR
             }));
 
             //add listeners to the opportuinitywindow buttons (hide completed, hide missed)
-            foreach (var item in OpportunityWindowManager.Singleton._canvas.GetComponents<Toggle>())
+            foreach (var item in OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<Toggle>())
             {
                 //MelonLogger.Msg("opp " + item.name);
                 if (item.name is ("HideCompleted" or "HideFailed"))
                 {
+                    //MelonLogger.Msg("opp3 " + item.name);
                     item.onValueChanged.AddListener(new Action<bool>((state) =>
                     {
-                        UIManager.SetUpCanvas[OpportunityWindowManager.Singleton._canvas] = false;
-                        OpportunityWindowManager.Singleton.Toggle();
-                        OpportunityWindowManager.Singleton.Toggle();
-                        UIManager.UpdateOpportunityCanvas(OpportunityWindowManager.Singleton._canvas);
-                        var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
-                        foreach (var child in childs)
-                        {
-                            child.transform.localEulerAngles = Vector3.zero;
-                        }
+                        FixOpportunityWindow();
                     }));
                 }
             }
-            foreach (var item in OpportunityWindowManager.Singleton._canvas.GetComponents<Button>())
+            foreach (var item in OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<Button>())
             {
                 //MelonLogger.Msg("opp2 " + item.name);
-                if (item.name is ("Opportunities"))
+                if (item.name is ("Opportunities" or "Memories"))
                 {
+                    //MelonLogger.Msg("opp5 " + item.name);
                     item.onClick.AddListener(new Action(() =>
                     {
-                        UIManager.SetUpCanvas[OpportunityWindowManager.Singleton._canvas] = false;
-                        OpportunityWindowManager.Singleton.Toggle();
-                        OpportunityWindowManager.Singleton.Toggle();
-                        OpportunityWindowManager.Singleton.ShowOpportunities();
-                        var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
-                        foreach (var child in childs)
+                        lastOpportunityInteract = Time.timeSinceLevelLoad;
+                        if (OpportunityWindowManager.Singleton._showingMemories) //toggle selection
                         {
-                            child.transform.localEulerAngles = Vector3.zero;
+                            OpportunityWindowManager.Singleton.ShowOpportunities();
+                            FixOpportunityWindow();
                         }
-                        UIManager.UpdateOpportunityCanvas(OpportunityWindowManager.Singleton._canvas);
-                    }));
-                }
-                if (item.name is ("Memories"))
-                {
-                    item.onClick.AddListener(new Action(() =>
-                    {
-                        UIManager.SetUpCanvas[OpportunityWindowManager.Singleton._canvas] = false;
-                        OpportunityWindowManager.Singleton.Toggle();
-                        OpportunityWindowManager.Singleton.Toggle();
-                        OpportunityWindowManager.Singleton.ShowMemories();
-                        var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
-                        foreach (var child in childs)
+                        else
                         {
-                            child.transform.localEulerAngles = Vector3.zero;
+                            OpportunityWindowManager.Singleton.ShowMemories();
+                            var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
+                            foreach (var child in childs)
+                            {
+                                child.transform.localEulerAngles = Vector3.zero;
+                            }
+                            UIManager.SetUpCanvas[OpportunityWindowManager.Singleton._canvas] = false;
+                            //UIManager.UpdateOpportunityCanvas(OpportunityWindowManager.Singleton._canvas);
+                            UIManager.Update();
                         }
-                        UIManager.UpdateOpportunityCanvas(OpportunityWindowManager.Singleton._canvas);
                     }));
                 }
             }
@@ -1412,6 +1504,46 @@ namespace HPVR
 
             ScreenFade.Singleton?.FadeIn();
             //DebugUIPlacements();
+
+            static void FixOpportunityWindow()
+            {
+                var childs = OpportunityWindowManager.Singleton.Canvas.GetComponentsInChildren<UnityEngine.RectTransform>(true);
+                foreach (var child in childs)
+                {
+                    child.transform.localEulerAngles = Vector3.zero;
+                }
+                //UIManager.SetUpCanvas[OpportunityWindowManager.Singleton._canvas] = false;
+                ////UIManager.UpdateOpportunityCanvas(OpportunityWindowManager.Singleton._canvas);
+                //UIManager.Update();
+                Transform content = OpportunityWindowManager.Singleton._canvas.transform.GetChild(0).GetChild(1).GetChild(0).GetChild(0);
+                content.parent.localPosition = new(content.parent.localPosition.x, content.parent.localPosition.y, 0);
+                var count = content.GetChildCount();
+                for (int i = 0; i < count; i++)
+                {
+                    var childRoot = content.GetChild(i);
+                    if (!childRoot.name.StartsWith("Opportunity"))
+                    {
+                        continue;
+                    }
+                    childRoot.localPosition = new(childRoot.localPosition.x + 5, childRoot.localPosition.y + 5, 0);
+                    //go through all quest descriptions
+                    for (int j = 0; j < childRoot.GetChild(0).GetChildCount(); j++)
+                    {
+                        RectTransform? desc = childRoot.GetChild(0).GetChild(j).GetChild(1).GetComponent<RectTransform>();
+
+                        desc.localScale = new(0.7f, 0.7f, 0.7f);
+                        desc.parent.localScale = new(1.7f, 1.7f, 1.7f);
+                        desc.parent.parent.localScale = new(0.95f, 0.95f, 0.95f);
+                        desc.sizeDelta = new(390, 100);
+                        desc.parent.parent.localPosition = new(-50, -55, 0); // holder
+                        desc.parent.GetChild(0).localPosition = new(-210, 67, 0); //title
+                        desc.parent.GetChild(2).localPosition = new(60, 67, 0); //Completed
+                        desc.parent.GetChild(3).localPosition = new(60, 67, 0); //failed
+                        desc.localPosition = new(-210, 45, 0); // description text
+                        desc.parent.localPosition = new(215, -80 + (j * -80), 0);
+                    }
+                }
+            }
         }
 
         private static void DebugUIPlacements()
@@ -1488,6 +1620,7 @@ namespace HPVR
             GraphicsController.Singleton.ShadowQuality.Set(1);
             GraphicsController.Singleton.AntiAliasing.Set(AA);
             GraphicsController.Singleton.NVIDIADLSS.Set(0);
+            GraphicsController.Singleton.FOVSlider.Set(75);
 
             GraphicsController.Singleton.ApplySettings(true);
             GraphicsController.Singleton.transform.FindDeepChild("Apply").GetComponent<Button>().onClick.Invoke();
@@ -1817,6 +1950,11 @@ namespace HPVR
                 return;
             }
             if (RightHandOpen == null || RightHandRootBone == null)
+            {
+                return;
+            }
+
+            if (GameManager.Singleton?.IsGameOver ?? false)
             {
                 return;
             }

@@ -181,7 +181,7 @@ namespace HPVR.VR
 
         public static void Update()
         {
-            if (GameManager.Singleton?.IsPaused ?? false)
+            if ((GameManager.Singleton?.IsPaused ?? false) && !(GameManager.Singleton?.IsGameOver ?? false))
             {
                 HideChar();
             }
@@ -926,7 +926,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Inventory.onStateDown += (fromAction, fromSource) =>
             {
-                if (InventoryUI.Singleton == null || HPVR.PlayerInCutScene)
+                if (InventoryUI.Singleton == null || HPVR.PlayerInCutScene || GameManager.Singleton.IsGameOver)
                 {
                     return;
                 }
@@ -948,7 +948,7 @@ namespace HPVR.VR
             SteamVRActions.hpvr_Memories.onStateDown += (fromAction, fromSource) =>
             {
                 //MelonLogger.Msg("OnMemories");
-                if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
+                if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene || GameManager.Singleton.IsGameOver)
                 {
                     return;
                 }
@@ -971,7 +971,7 @@ namespace HPVR.VR
             SteamVRActions.hpvr_Opportunities.onStateDown += (fromAction, fromSource) =>
                 {
                     //MelonLogger.Msg("OnOpprtunities");
-                    if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene)
+                    if (OpportunityWindowManager.Singleton == null || HPVR.PlayerInCutScene || GameManager.Singleton.IsGameOver)
                     {
                         return;
                     }
@@ -1003,7 +1003,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Self_Radial.onStateDown += (fromAction, fromSource) =>
             {
-                if (rotatedFrameCounter > 0 || HPVR.PlayerInCutScene)
+                if (rotatedFrameCounter > 0 || HPVR.PlayerInCutScene || GameManager.Singleton.IsGameOver)
                 {
                     return;
                 }
@@ -1017,7 +1017,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_UI_Radial.onStateDown += (fromAction, fromSource) =>
             {
-                if (rotatedFrameCounter > 0 || HPVR.PlayerInCutScene)
+                if (rotatedFrameCounter > 0 || HPVR.PlayerInCutScene || GameManager.Singleton.IsGameOver)
                 {
                     return;
                 }
@@ -1054,7 +1054,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Combat.onStateDown += (fromAction, fromSource) =>
             {
-                if (HPVR.PlayerInCutScene)
+                if (HPVR.PlayerInCutScene || GameManager.Singleton.IsGameOver)
                 {
                     return;
                 }
@@ -1064,7 +1064,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Crouch.onStateDown += (fromAction, fromSource) =>
             {
-                if (PlayerCharacter.Player == null || HPVR.PlayerInCutScene)
+                if (PlayerCharacter.Player == null || HPVR.PlayerInCutScene || GameManager.Singleton.IsGameOver)
                 {
                     return;
                 }
@@ -1074,7 +1074,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Flash.onStateDown += (fromAction, fromSource) =>
             {
-                if (PlayerCharacter.Player == null || HPVR.PlayerInCutScene)
+                if (PlayerCharacter.Player == null || HPVR.PlayerInCutScene || GameManager.Singleton.IsGameOver)
                 {
                     return;
                 }
@@ -1090,7 +1090,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Masturbate.onStateDown += (fromAction, fromSource) =>
             {
-                if (HPVR.PlayerInCutScene)
+                if (HPVR.PlayerInCutScene || GameManager.Singleton.IsGameOver)
                 {
                     return;
                 }
@@ -1099,7 +1099,7 @@ namespace HPVR.VR
 
             SteamVRActions.hpvr_Pee.onStateDown += (fromAction, fromSource) =>
             {
-                if (HPVR.PlayerInCutScene)
+                if (HPVR.PlayerInCutScene || GameManager.Singleton.IsGameOver)
                 {
                     return;
                 }
