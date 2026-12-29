@@ -39,7 +39,7 @@ namespace HPVR.UI
                     leftinitialized = true;
 
                     SyncLasersToAnother();
-                    MelonLogger.Msg("left hand initialized");
+                    MelonLogger.Msg("[HPVR] left hand initialized");
                 };
                 Player.instance.rightHand.OnHandInitialized += i =>
                 {
@@ -47,7 +47,7 @@ namespace HPVR.UI
                     rightinitialized = true;
 
                     SyncLasersToAnother();
-                    MelonLogger.Msg("right hand initialized");
+                    MelonLogger.Msg("[HPVR] right hand initialized");
                 };
                 initialized = true;
             }

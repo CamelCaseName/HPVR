@@ -653,7 +653,10 @@ namespace HPVR.VR
             if (Physics.Raycast(vrPlayer.transform.position + new Vector3(0, Stepheight, 0), directionXZ, out RaycastHit feetInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
                 //check if we hit the hands, we can iognore them
-                if (feetInfo.transform.root != PlayerCharacter.Player?.transform.root && feetInfo.transform.root != vrPlayer && feetInfo.transform != Player.instance.leftHand?.currentAttachedObject && feetInfo.transform != Player.instance.rightHand?.currentAttachedObject)
+                if (feetInfo.transform.root != PlayerCharacter.Player?.transform.root
+                    && feetInfo.transform.root != vrPlayer.transform
+                    && feetInfo.transform != Player.instance.leftHand?.currentAttachedObject?.transform
+                    && feetInfo.transform != Player.instance.rightHand?.currentAttachedObject?.transform)
                 {
                     //MelonLogger.Msg("hit the " + feetInfo.transform.root.name + " with the feet");
                     feetHadHit = true;
@@ -663,7 +666,10 @@ namespace HPVR.VR
             //head
             if (Physics.Raycast(VrCamPosition, directionXZ, out RaycastHit headInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
-                if (headInfo.transform.root != PlayerCharacter.Player?.transform.root && headInfo.transform.root != vrPlayer && headInfo.transform != Player.instance.leftHand?.currentAttachedObject && headInfo.transform != Player.instance.rightHand?.currentAttachedObject)
+                if (headInfo.transform.root != PlayerCharacter.Player?.transform.root
+                    && headInfo.transform.root != vrPlayer.transform
+                    && headInfo.transform != Player.instance.leftHand?.currentAttachedObject?.transform
+                    && headInfo.transform != Player.instance.rightHand?.currentAttachedObject?.transform)
                 {
                     //MelonLogger.Msg("hit the " + headInfo.transform.root.name + " with the head");
                     headHadHit = true;
@@ -674,7 +680,10 @@ namespace HPVR.VR
             if (Physics.Raycast(vrPlayer.transform.position + new Vector3(0, 2 * Stepheight, 0), directionXZ, out RaycastHit stepInfo, directionXZ.magnitude + playerBody.radius, playerBody.includeLayers))
             {
                 //ignore self collision
-                if (stepInfo.transform.root != PlayerCharacter.Player?.transform.root && stepInfo.transform.root != vrPlayer && stepInfo.transform != Player.instance.leftHand?.currentAttachedObject && stepInfo.transform != Player.instance.rightHand?.currentAttachedObject)
+                if (stepInfo.transform.root != PlayerCharacter.Player?.transform.root
+                    && stepInfo.transform.root != vrPlayer.transform
+                    && stepInfo.transform != Player.instance.leftHand?.currentAttachedObject?.transform
+                    && stepInfo.transform != Player.instance.rightHand?.currentAttachedObject?.transform)
                 {
                     //MelonLogger.Msg("hit the " + stepInfo.transform.root.name + " with the step");
                     stepHadHit = true;
@@ -746,7 +755,10 @@ namespace HPVR.VR
                         {
                             supposedMove += directionY.normalized * (groundInfo.distance - lift.y + 0.01f);
                         }
-                        else if (groundInfo.transform.root != PlayerCharacter.Player?.transform.root && groundInfo.transform.root != vrPlayer && groundInfo.transform != Player.instance.leftHand?.currentAttachedObject && groundInfo.transform != Player.instance.rightHand?.currentAttachedObject)
+                        else if (groundInfo.transform.root != PlayerCharacter.Player?.transform.root 
+                            && groundInfo.transform.root != vrPlayer.transform 
+                            && groundInfo.transform != Player.instance.leftHand?.currentAttachedObject?.transform 
+                            && groundInfo.transform != Player.instance.rightHand?.currentAttachedObject?.transform)
                         {
                             supposedMove += directionY.normalized * (groundInfo.distance - lift.y + 0.01f);
                             //MelonLogger.Msg($"9: {groundInfo.distance}");
@@ -836,7 +848,7 @@ namespace HPVR.VR
             float nextFramefromnow = fFrameDuration - fSecondsSinceLastVsync + fVsyncToPhotons;
             //MelonLogger.Msg($"{fSecondsSinceLastVsync}vsync {fVsyncToPhotons} photons");
             //MelonLogger.Msg("next frame in "+nextFramefromnow);
-            if (SteamVR.Instance.hmdType == "frame_hmd")
+            if (lagCompensationFactor > 1)
             {
                 return nextFramefromnow * lagCompensationFactor; // account for extra delay
             }

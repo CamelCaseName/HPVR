@@ -26,8 +26,11 @@ namespace HPVR.Gameplay.Behaviours
             interactable.OnHandHoverBegin += OnHandHoverBegin;
             interactable.OnHandHoverEnd += OnHandHoverEnd;
             uIElement = this.GetComponent<UIElement>();
+            //uIElement.Awake();
             uIElement.depth = 4;
             uIElement.UpdateSize();
+            uIElement.scrollRect = InventoryUI.Singleton._canvas.GetComponentInChildren<ScrollRect>();
+            //uIElement.Update();
         }
 
         //-------------------------------------------------
@@ -60,13 +63,12 @@ namespace HPVR.Gameplay.Behaviours
             }
             if (SteamVRActions.hpvr_Scroll.axis != 0)
             {
-                MelonLogger.Msg($"{name} scroll input");
-                if (uIElement.slider != null)
+                //MelonLogger.Msg($"{name} scroll input");
+                if (uIElement.scrollRect == null)
                 {
-                    MelonLogger.Msg($"{name} sliding");
-                    uIElement.ScrollSlider();
+                    uIElement.scrollRect = InventoryUI.Singleton._canvas.GetComponentInChildren<ScrollRect>();
                 }
-                else if (uIElement.scrollRect != null)
+                if (uIElement.scrollRect != null)
                 {
                     MelonLogger.Msg($"{name} scrolling");
                     uIElement.UpdateScroll();

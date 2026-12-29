@@ -18,7 +18,6 @@ namespace HPVR.Gameplay.Behaviours
     internal class PunchableCharacter : MonoBehaviour
     {
         private Interactable? interactable = null;
-        private InteractiveItem? interactiveItem = null;
         private NonPlayerCharacter? npc = null;
         bool firstHit = false;
 
@@ -26,12 +25,11 @@ namespace HPVR.Gameplay.Behaviours
         protected virtual void Awake()
         {
             interactable = this.GetComponent<Interactable>();
-            interactiveItem = this.GetComponent<InteractiveItem>();
             npc = this.GetComponent<NonPlayerCharacter>();
             interactable.HandHoverUpdate += HandHoverUpdate;
             interactable.OnHandHoverBegin += OnHandHoverBegin;
             interactable.OnHandHoverEnd += OnHandHoverEnd;
-            MelonLogger.Msg("added punchable to " + npc?.name);
+            //MelonLogger.Msg("added punchable to " + npc?.name);
         }
 
         protected virtual void Update()
@@ -116,7 +114,7 @@ namespace HPVR.Gameplay.Behaviours
                 }
                 else //we cannot attack yet
                 {
-                    MelonLogger.Msg("no energy");
+                   // MelonLogger.Msg("no energy");
                 }
 
             }

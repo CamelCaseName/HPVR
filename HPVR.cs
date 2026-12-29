@@ -18,6 +18,7 @@ using Il2CppInterop.Runtime;
 using Il2CppRootMotion.FinalIK;
 using MelonLoader;
 using SteamVR_Melon.Util;
+using System.ComponentModel.Design;
 using System.Reflection;
 using System.Xml.Linq;
 using UnityEngine;
@@ -56,7 +57,7 @@ namespace HPVR
         private static CinemachineBrain? cinemachineBrain;
         private static bool shownLoadingScreenInfo = false;
         // 0 = none, 1 = fxaa, 2 = smaa
-        private readonly int AA = 2;
+        private int AA = 2;
 
         private readonly List<BoxCollider> colliders = new(5);
         public static readonly int II = LayerMask.NameToLayer("InteractiveItems");
@@ -78,7 +79,7 @@ namespace HPVR
         private bool updatedCameraCull = false;
         private static Vector3 opportunityOffset = new(-50, -55, 0);
         private static Vector3 radialInputStartPos = Vector3.zero;
-        private static Quaternion radialInputStartForward = Quaternion.identity;
+        private static Vector3 radialInputStartForward = Vector3.zero;
         private static bool inRadialMovement = false;
         private static bool radialMovementWasUI = false;
         private static int lastOption = -1;
@@ -97,15 +98,6 @@ namespace HPVR
         public HPVR()
         {
             Instance ??= this;
-            settings = MelonPreferences.CreateCategory("Freecam");
-            lagCompensationFactor = settings.HasEntry(nameof(lagCompensationFactor))
-                ? (MelonPreferences_Entry<float>)settings.GetEntry(nameof(lagCompensationFactor))
-                : settings.CreateEntry(nameof(lagCompensationFactor), 6f);
-            VRSystem.lagCompensationFactor = lagCompensationFactor.Value;
-            AAOpton = settings.HasEntry(nameof(AAOpton))
-                ? (MelonPreferences_Entry<float>)settings.GetEntry(nameof(AAOpton))
-                : settings.CreateEntry(nameof(AAOpton), 2f);
-            AA = (int)AAOpton.Value;
         }
 
         ~HPVR()
@@ -118,15 +110,15 @@ namespace HPVR
         public static VRIK? Vrik { get => vrik; private set => vrik = value; }
         public static FullBodyBipedIK? Fbbik { get => fbbik; private set => fbbik = value; }
         public static bool PlayerInCutScene { get => playerInCutScene; private set => playerInCutScene = value; }
-        private readonly MelonPreferences_Category settings = default!;
+        private static MelonPreferences_Category settings = default!;
         public static MelonPreferences_Entry<float> lagCompensationFactor = default!;
         public static MelonPreferences_Entry<float> AAOpton = default!;
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         /////fix LOD distance
-        /////fix radial selection is mirrored when standing the other way?
         /////todo test scrolling in inventory
-        /////fix mvoement collisions must ignore hands!!
+        /////fix radial selection is mirrored when standing the other way?
+        /////fix find out where that one odd collider is from??
 
         //todo (later) use headset movement in POV sex
         //todo (later) only do arm IK in POV sex
@@ -139,7 +131,6 @@ namespace HPVR
         //todo (later) only move fingers until they touch the object when holding stuff so we have automatic grip poses
         //todo (later) only actually grip item when two fingers reach it, see above
         //todo (later) add teleportation, maybe steamvrs teleportation component (involved)
-        //todo (later) add compatibility for headset + xbox controller
         //todo (later) add support for compubrah button
 
         public static void EarlyUpdate()
@@ -177,6 +168,15 @@ namespace HPVR
             MelonLogger.Warning("###########################################");
             MelonLogger.Warning("If the game doesnt fully start, just restart it. It is normal to sometimes crash on startup with no log. That issue is not on this mod. It is normal for the game to need two starts after first installation.");
             MelonLogger.Warning("###########################################");
+            settings = MelonPreferences.CreateCategory("Freecam");
+            lagCompensationFactor = settings.HasEntry(nameof(lagCompensationFactor))
+                ? (MelonPreferences_Entry<float>)settings.GetEntry(nameof(lagCompensationFactor))
+                : settings.CreateEntry(nameof(lagCompensationFactor), SteamVR.Instance.hmdType == "frame_hmd" ? 6f : 1f);
+            VRSystem.lagCompensationFactor = lagCompensationFactor.Value;
+            AAOpton = settings.HasEntry(nameof(AAOpton))
+                ? (MelonPreferences_Entry<float>)settings.GetEntry(nameof(AAOpton))
+                : settings.CreateEntry(nameof(AAOpton), 2f);
+            AA = (int)AAOpton.Value;
         }
 
         public override void OnLateUpdate()
@@ -194,7 +194,16 @@ namespace HPVR
             inMainMenu = sceneName == "MainMenu";
             inLoadingScreen = sceneName == "LoadingScreen";
             inDisclaimer = sceneName == "Disclaimer";
-            GameMainLateStarted = false;
+            if (sceneName != "ForestEnvironment")
+            {
+                GameMainLateStarted = false;
+            }
+            else
+            {
+                MelonLogger.Msg("[HPVR] fixing Forest");
+                
+                Object.DestroyImmediate(SteamVRCamera.instance);
+            }
 
             QualitySettings.lodBias = 2000;
             //Camera.main.GetComponent<HDAdditionalCameraData>();
@@ -205,8 +214,7 @@ namespace HPVR
             VRSystem.SetUpSteamVRUnity();
             VRSystem.SyncPlayerAndHMD();
 
-            SteamVRFade.Start(Color.black, 0);
-
+            //SteamVRFade.Start(Color.black, 0);
             UIManager.Initialize();
 
             updatedCameraCull = false;
@@ -224,7 +232,7 @@ namespace HPVR
             shownLoadingScreenInfo = false;
             //int counter = 0;
 
-            if (inGameMain)
+            if (inGameMain && sceneName != "ForestEnvironment")
             {
                 if (!setUpLateStartHook)
                 {
@@ -275,7 +283,7 @@ namespace HPVR
                 CreateMainMenuBoundary();
             }
 
-            else if (Player.instance != null)
+            else if (Player.instance != null && sceneName != "ForestEnvironment")
             {
                 if (Player.instance.leftHand != null)
                 {
@@ -332,7 +340,7 @@ namespace HPVR
                     Laser.RightLaser.LaserMask = Laser.DefaultLaserMask;
                     //Laser.RightLaser.ResetLaserStartPosition();
                 }
-                SteamVRFade.Start(Color.clear, 0.2f);
+                //SteamVRFade.Start(Color.clear, 0.2f);
             }
             MelonLogger.Msg("[HPVR] scene preparation done for " + sceneName);
         }
@@ -361,7 +369,10 @@ namespace HPVR
                         GameOverManager.Singleton.Toggle();
                     }
                 }
-                UpdateHPPlayerPositiion();
+                if (GameMainLateStarted)
+                {
+                    UpdateHPPlayerPositiion();
+                }
                 //update position during cutscene
                 UpdatePositionDuringCutscene();
                 if (!updatedCameraCull)
@@ -417,7 +428,7 @@ namespace HPVR
             {
                 inRadialMovement = false;
                 radialInputStartPos = Vector3.zero;
-                radialInputStartForward = Quaternion.identity;
+                radialInputStartForward = Vector3.zero;
                 return;
             }
             if (SteamVRActions.hpvr_UI_Radial.GetLastState(SteamVRInputSources.LeftHand))
@@ -429,7 +440,7 @@ namespace HPVR
                     inRadialMovement = true;
                     radialMovementWasUI = true;
                     radialInputStartPos = Player.instance.leftHand.transform.position;
-                    radialInputStartForward = Quaternion.Euler(-Laser.LeftLaser.LaserBeam.up);
+                    radialInputStartForward = SteamVRCamera.instance.transform.forward;
                 }
                 if (UIRadialMenu.Singleton.IsShowing & inRadialMovement)
                 {
@@ -445,7 +456,7 @@ namespace HPVR
                     inRadialMovement = true;
                     radialMovementWasUI = true;
                     radialInputStartPos = Player.instance.rightHand.transform.position;
-                    radialInputStartForward = Quaternion.Euler(-Laser.RightLaser.LaserBeam.up);
+                    radialInputStartForward = SteamVRCamera.instance.transform.forward;
                 }
                 if (UIRadialMenu.Singleton.IsShowing & inRadialMovement)
                 {
@@ -461,7 +472,7 @@ namespace HPVR
                     inRadialMovement = true;
                     radialMovementWasUI = true;
                     radialInputStartPos = Player.instance.leftHand.transform.position;
-                    radialInputStartForward = Quaternion.Euler(-Laser.LeftLaser.LaserBeam.up);
+                    radialInputStartForward = SteamVRCamera.instance.transform.forward;
                 }
                 else if (RadialMenu.Singleton.IsShowing & inRadialMovement)
                 {
@@ -477,7 +488,7 @@ namespace HPVR
                     inRadialMovement = true;
                     radialMovementWasUI = true;
                     radialInputStartPos = Player.instance.rightHand.transform.position;
-                    radialInputStartForward = Quaternion.Euler(-Laser.RightLaser.LaserBeam.up);
+                    radialInputStartForward = SteamVRCamera.instance.transform.forward;
                 }
                 else if (RadialMenu.Singleton.IsShowing & inRadialMovement)
                 {
@@ -490,18 +501,23 @@ namespace HPVR
                 lastOption = -1;
                 inRadialMovement = false;
                 radialInputStartPos = Vector3.zero;
-                radialInputStartForward = Quaternion.identity;
+                radialInputStartForward = Vector3.zero;
             }
 
             void HandleUIRadial(Hand hand)
             {
-                var diff = hand.transform.position - radialInputStartPos;
-                var newP = (radialInputStartForward * diff);
+                //var diff = hand.transform.position - radialInputStartPos;
+                //var newP = Vector3.ProjectOnPlane(diff, radialInputStartForward);
+                //project point onto the plane orthogonal to the forward vector. this vector is the nromal vector of that plane.
+                //we transform the hand position into a relative position by subtracting the start position.
+                var newP = Vector3.ProjectOnPlane(hand.transform.position, radialInputStartForward);
+                newP -= Vector3.ProjectOnPlane(radialInputStartPos, radialInputStartForward);
                 newP.z = 0;
                 if (newP.magnitude > minDistance)
                 {
                     var count = UIRadialMenu.Singleton._currentOptions.Count;
                     var anglePerOption = 360 / count;
+                    MelonLogger.Msg($"{newP.x}|{newP.y}");
                     var angle = -Mathf.Atan2(newP.y, newP.x) / (2 * Mathf.PI) * 360 + 90;
                     angle -= (anglePerOption / 2); //by adding here we obtain 0 as the left edge of the radian sector centered on the upermost option.
                     if (angle < 0)
@@ -516,9 +532,9 @@ namespace HPVR
                     {
                         option = 0;
                     }
-                    //MelonLogger.Msg($"angle: {angle} -> {option} out of {count}");
+                    MelonLogger.Msg($"angle: {angle} -> {option} out of {count}");
                     Button selectedButton = UIRadialMenu.Singleton.buttons[option];
-                    Button lastselectedButton = null;
+                    Button? lastselectedButton = null;
                     if (lastOption >= 0)
                     {
                         lastselectedButton = UIRadialMenu.Singleton.buttons[lastOption];
@@ -534,7 +550,7 @@ namespace HPVR
                     }
                     else if (lastOption != option)//still holding, but chosen a new one
                     {
-                        if (lastOption >= 0)
+                        if (lastOption >= 0 && lastselectedButton != null)
                         {
                             InputModule.Instance.HoverEnd(lastselectedButton.gameObject);
                         }
@@ -552,8 +568,10 @@ namespace HPVR
 
             void HandleRadial(Hand hand)
             {
-                var diff = hand.transform.position - radialInputStartPos;
-                var newP = (radialInputStartForward * diff);
+                //var diff = hand.transform.position - radialInputStartPos;
+                //var newP = Vector3.ProjectOnPlane(diff, radialInputStartForward);
+                var newP = Vector3.ProjectOnPlane(hand.transform.position, radialInputStartForward);
+                newP -= Vector3.ProjectOnPlane(radialInputStartPos, radialInputStartForward);
                 newP.z = 0;
                 if (newP.magnitude > minDistance)
                 {
@@ -573,14 +591,13 @@ namespace HPVR
                     {
                         option = 0;
                     }
-                    //MelonLogger.Msg($"angle: {angle} -> {option} out of {count}");
+                    MelonLogger.Msg($"angle: {angle} -> {option} out of {count}");
                     Button selectedButton = RadialMenu.Singleton.buttons[option];
-                    Button lastselectedButton = null;
+                    Button? lastselectedButton = null;
                     if (lastOption >= 0)
                     {
                         lastselectedButton = UIRadialMenu.Singleton.buttons[lastOption];
                     }
-                    //MelonLogger.Msg($"angle: {angle} -> {option} out of {count}");
                     //player just let go, so we select that option
                     if (!SteamVRActions.hpvr_Self_Radial.GetState(hand.handType))
                     {
@@ -592,7 +609,7 @@ namespace HPVR
                     }
                     else if (lastOption != option)//still holding
                     {
-                        if (lastOption >= 0)
+                        if (lastOption >= 0 && lastselectedButton != null)
                         {
                             InputModule.Instance.HoverEnd(lastselectedButton.gameObject);
                         }
@@ -904,6 +921,16 @@ namespace HPVR
             if (PlayerCharacter.Player == null)
             {
                 return;
+            }
+
+            //move the other way round if we are suddenly moved/warped
+            if ((PlayerCharacter.Player.transform.position - Player.instance.feetPositionGuess).magnitude > 2)
+            {
+                Player.instance.transform.position = PlayerCharacter.Player.transform.position;
+            }
+            else
+            {
+                PlayerCharacter.Player.transform.position = Player.instance.feetPositionGuess;
             }
 
             PlayerCharacter.Player.transform.position = Player.instance.feetPositionGuess;
@@ -1396,8 +1423,9 @@ namespace HPVR
             //PlayerCharacter.Player.HeadMesh.SetActive(false);
             //PlayerCharacter.Player.HeadMesh.SetActive(false);
 
-            Player.instance.transform.rotation = Quaternion.Euler(0, 180, 0);//Quaternion.AngleAxis(180, Vector3.up);
-            Player.instance.transform.position = new(0.65f, 0, 3.55f);
+            Player.instance.transform.rotation = PlayerCharacter.Player.transform.rotation;//Quaternion.AngleAxis(180, Vector3.up);
+            Player.instance.transform.position = PlayerCharacter.Player.transform.position;
+            MelonLogger.Msg($"Spawned player at {Player.instance.transform.position}");
 
             //MelonLogger.Msg("removing player colliders");
             foreach (var coll in PlayerCharacter.Player.GetColliders)
@@ -1588,10 +1616,12 @@ namespace HPVR
             //float sizeF = (vrik.solver.spine.headTarget.position.y - vrik.references.root.position.y) / (vrik.references.head.position.y - vrik.references.root.position.y);
             //if (sizeF > 0.99f && sizeF < 1.01f)
             //{
-            float sizeF = (Vrik.solver.spine.headTarget.position.y - Vrik.references.root.position.y) / (PlayerModelheight - Vrik.references.root.position.y);
+            float sizeF = (Vrik.solver.spine.headTarget.position.y - Vrik.references.root.position.y) / ((Player.instance.transform.position.y + PlayerModelheight) - Vrik.references.root.position.y);
+            //MelonLogger.Msg($"{Vrik.solver.spine.headTarget.position.y} {Vrik.references.root.position.y} {Player.instance.transform.position.y} {PlayerModelheight} {Vrik.references.root.position.y}");
             //MelonLogger.Msg("playermodel " + PlayerModelheight);
             //}
             PlayerCharacter.Player.SetDefaultScaleImmediately(sizeF);
+            Player.instance.transform.position += new Vector3(0, 0.5f, 0);
         }
 
         private void SetUpDialogueCanvas()

@@ -40,7 +40,7 @@ namespace HPVR.Gameplay.Patches
                         var ui = act.gameObject.GetComponent<UIElement>();
                         if (ui != null)
                         {
-                            ui.enabled = false;
+                            ui.uiEnabled = false;
                         }
                     }
                 }
