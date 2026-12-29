@@ -30,8 +30,13 @@ Start SteamVR, connect your devices and _then_ start the game.
 
 If the Image is not rendered to the Headset, just close the game and start again. After the second (full) launch it should work. If the game doesnt come to the Splashscreen, start again.
 
+If your controllers disappear after you take the headset off for a few seconds, Go into Steam VR Settings, Video, show advanced options, disable "Pause VR When Headset is Idle"
+
+If you are on a Steam Frame, you also need to change the settings on your headset VR Settings. In your headset, go into VR Settings, Video, show advanced options, disable "Pause VR When Headset is Idle"
+
+
 # known issues:
-Nocturnal Temptations is not supported yet due to technical limitations. PRs welcome, if you can get the mod running with singlepass that would be very cool.
+PRs welcome, if you can get the mod running with singlepass that would be very cool.
 
 See the unchecked items in the feature list :D. If you find anything, that is not yet on the list, let me know.
 
