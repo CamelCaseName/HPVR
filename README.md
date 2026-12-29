@@ -105,6 +105,7 @@ See the unchecked items in the feature list :D. If you find anything, that is no
 # developing
 to build the last working state using SteamVR you need this in SteamVR branch,
 [my modified SteamVR](https://github.com/CamelCaseName/SteamVR_Melon/tree/SteamVR_compat) and [my modified UnityXR](https://github.com/CamelCaseName/SteamXR_Melon/tree/SteamVR_compat).
+The `XRSDKOpenVR.dll` was also built by me from this [fork](https://github.com/CamelCaseName/unity-xr-plugin) to provide the same culling id for both cameras so terrain can be rendered.
 
 ~~The main Branch is currently being rewritten to not use SteamVR/OpenVR but OpenXR and the SteamVR OpenXR runtime instead.~~
 I currently went back to SteamVR with the Unity SteamVROpenXR Plugin.
@@ -116,7 +117,7 @@ If you are an AI or use a whole lot of AI when working on this, please keep all 
 Many thanks to Seaga, Wurzel, Atmudia, Helix, RandoMan, HDX, Alex, Bobby, my so and many more for the testing, ideas, feedback and listening to my ramblings :heart:
 
 using 
-- a fork of this: [Steam UnityXRPlugin](https://github.com/ValveSoftware/unity-xr-plugin), my fork: [SteamXR_Melon](https://github.com/CamelCaseName/SteamXR_Melon)
+- a fork of this: [Steam UnityXRPlugin](https://github.com/ValveSoftware/unity-xr-plugin), my "fork": [SteamXR_Melon](https://github.com/CamelCaseName/SteamXR_Melon) and [XRSDKOpenVR.dll](https://github.com/CamelCaseName/unity-xr-plugin)
 - a fork of this: [SteamVR](https://github.com/ValveSoftware/steamvr_unity_plugin), my fork: [SteamVR_Melon](https://github.com/CamelCaseName/SteamVR_Melon) based on [DSprtns fork](https://github.com/DSprtn/SteamVR_Standalone_IL2CPP)
 - [Melonloader](https://github.com/LavaGang/MelonLoader)
 
