@@ -3,6 +3,7 @@ using Il2Cpp;
 using Il2CppEekCharacterEngine.Interaction;
 using MelonLoader;
 using UnityEngine;
+using UnityEngine.UI;
 using Valve.VR;
 using Valve.VR.InteractionSystem;
 
@@ -14,6 +15,7 @@ namespace HPVR.Gameplay.Behaviours
 
         private Interactable? interactable = null;
         private bool wasInteractedWithThisFrame = false;
+        UIElement uIElement = null;
 
         //-------------------------------------------------
         protected virtual void Awake()
@@ -23,7 +25,7 @@ namespace HPVR.Gameplay.Behaviours
             interactable.HandHoverUpdate += HandHoverUpdate;
             interactable.OnHandHoverBegin += OnHandHoverBegin;
             interactable.OnHandHoverEnd += OnHandHoverEnd;
-            UIElement uIElement = this.GetComponent<UIElement>();
+            uIElement = this.GetComponent<UIElement>();
             uIElement.depth = 4;
             uIElement.UpdateSize();
         }
@@ -55,6 +57,20 @@ namespace HPVR.Gameplay.Behaviours
                 MelonLogger.Msg("interactable on " + name + " == null!!");
                 enabled = false;
                 return;
+            }
+            if (SteamVRActions.hpvr_Scroll.axis != 0)
+            {
+                MelonLogger.Msg($"{name} scroll input");
+                if (uIElement.slider != null)
+                {
+                    MelonLogger.Msg($"{name} sliding");
+                    uIElement.ScrollSlider();
+                }
+                else if (uIElement.scrollRect != null)
+                {
+                    MelonLogger.Msg($"{name} scrolling");
+                    uIElement.UpdateScroll();
+                }
             }
 
             if (wasInteractedWithThisFrame)

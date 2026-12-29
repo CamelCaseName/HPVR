@@ -31,6 +31,9 @@
     <None Remove="Resources\assets\spherePose.asset" />
     <None Remove="Resources\assets\sphereSmallPose.asset" />
     <None Remove="Resources\HPUI.dll" />
+    <None Remove="Resources\LICENSE.txt" />
+    <None Remove="Resources\license_steamvr.md" />
+    <None Remove="Resources\LICENSE_steamxr_unity.md" />
     <None Remove="Resources\OpenVRSettings.asset" />
     <None Remove="Resources\openvr_api.dll" />
     <None Remove="Resources\SteamVR_Melon.dll" />
@@ -435,6 +438,12 @@
   <ItemGroup>
     <ProjectReference Include="..\SteamVR_Melon\SteamVR_Melon.csproj" />
     <ProjectReference Include="..\SteamXR_Melon\SteamXR_Melon.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\LICENSE.txt" />
+    <EmbeddedResource Include="Resources\license_steamvr.md" />
+    <EmbeddedResource Include="Resources\LICENSE_steamxr_unity.md" />
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">

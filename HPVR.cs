@@ -19,6 +19,7 @@ using Il2CppRootMotion.FinalIK;
 using MelonLoader;
 using SteamVR_Melon.Util;
 using System.Reflection;
+using System.Xml.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem.HID;
 using UnityEngine.Playables;
@@ -123,6 +124,9 @@ namespace HPVR
 
         //& "C:\Program Files (x86)\Steam\steam.exe" steam://rungameid/611790
         /////fix LOD distance
+        /////fix radial selection is mirrored when standing the other way?
+        /////todo test scrolling in inventory
+        /////fix mvoement collisions must ignore hands!!
 
         //todo (later) use headset movement in POV sex
         //todo (later) only do arm IK in POV sex
@@ -164,10 +168,15 @@ namespace HPVR
             Il2CppHelper.CreateAndSaveToPath(folderPath, "vrshaders.vrshaders", ".manifest", "vrshaders");
             Il2CppHelper.CreateAndSaveToPath(folderPath, "fsrshaders.fsrshaders", "", "fsrshaders");
             Il2CppHelper.CreateAndSaveToPath(folderPath, "fsrshaders.fsrshaders", ".manifest", "fsrshaders");
+            folderPath = Path.Combine(Directory.GetParent(Assembly.GetExecutingAssembly()?.Location!)!.Parent!.FullName, "Mods", "HPVR_data");
+            Il2CppHelper.CreateAndSaveToPath(folderPath, "LICENSE", ".txt");
+            Il2CppHelper.CreateAndSaveToPath(folderPath, "license_steamvr", ".md");
+            Il2CppHelper.CreateAndSaveToPath(folderPath, "LICENSE_steamxr_unity", ".md");
 
             UnityHooks.EarlyUpdate += EarlyUpdate;
-
-
+            MelonLogger.Warning("###########################################");
+            MelonLogger.Warning("If the game doesnt fully start, just restart it. It is normal to sometimes crash on startup with no log. That issue is not on this mod. It is normal for the game to need two starts after first installation.");
+            MelonLogger.Warning("###########################################");
         }
 
         public override void OnLateUpdate()
